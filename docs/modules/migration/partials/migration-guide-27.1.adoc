@@ -85,7 +85,7 @@ To install the Scout SDK into your existing Eclipse IDE, use this P2 update site
 
 Scout 27.1 requires at least the following:
 
-* Build and runtime of Scout 27.1 require Java 25. The compiler target level is set to Java 21.
+* Build and runtime of Scout 27.1 require Java 25. The compiler target level is set to Java 25.
 * Furthermore, the build requires
 ** Node: >= 26.14.0
 ** Pnpm: >= 12.25.1
@@ -370,7 +370,6 @@ The commands `test-server:start`, `test-server:stop` and `test:ci` of `scout-scr
 
 * Remove the dependencies `karma`, `karma-*`, `@metahub/karma-jasmine-jquery` and `@eclipse-scout/karma-jasmine-scout` from your `package.json` files.
 * Update `jasmine-core` to `7.0.2`, `@types/jasmine` to `7.0.0` and `jasmine-ajax` to `5.0.0`.
-* Remove the `jasmine-core` override from your `pnpm-workspace.yaml` if you added it in a previous release.
 
 === Test Configuration
 
@@ -420,7 +419,7 @@ If the browser is not installed at its default location, set the environment var
 
 * The tests are executed if the module contains a `test.config.js` file (instead of `karma.conf.js`).
 * The property `master_skip_karma_test` has been renamed to `master_skip_npm_test`.
-* The JUnit report is written to `target/npm-test-reports/test-results.xml` (instead of `target/karma-reports`).
+* The JUnit report is written to `target/npm-test-reports/browser_version/test-results.xml` (instead of `target/karma-reports`).
 Update the report path in your CI configuration.
 
 === Jasmine 7
@@ -448,6 +447,13 @@ Remove the dependencies `jasmine-jquery` and `@types/jasmine-jquery` from your `
 
 The following features of `jasmine-jquery` are not available anymore: `spyOnEvent` and the matchers `toHaveBeenTriggered`, `toHaveBeenTriggeredOn`, `toHaveBeenTriggeredOnAndWith`, `toHaveBeenPrevented`, `toHaveBeenPreventedOn`, `toHaveBeenStopped`, `toHaveBeenStoppedOn`, `toHandle` and `toHandleWith`, as well as loading fixtures from files (`loadFixtures`, `readFixtures`, `getJSONFixture`, style fixtures).
 Replace them with Jasmine spies on the event handlers or with `setFixtures`.
+
+[[eslint-10]]
+== ESLint 10 (Scout JS)
+
+`@eclipse-scout/eslint-config` requires ESLint 10.
+
+Therefore, update `eslint` to `10.16.0` in your `package.json` files.
 
 == jquery-scout: oneAnimationEnd Changed
 
