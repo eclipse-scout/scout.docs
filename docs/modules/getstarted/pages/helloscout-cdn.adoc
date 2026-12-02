@@ -3,7 +3,7 @@ include::common:partial$_header.adoc[]
 
 == Introduction
 
-A typical approach to work with Scout JS is to use a package manager (e.g. pnpm) to download the modules and a bundler (e.g. webpack) to build them.
+A typical approach to work with Scout JS is to use a package manager (e.g. pnpm) to download the modules and a bundler (e.g. Rspack) to build them.
 Thanks to the xref:technical-guide:user-interface/build-stack.adoc#command-line-interface-cli[Scout CLI] this task is straightforward.
 
 The main advantage is the simplified development process.
