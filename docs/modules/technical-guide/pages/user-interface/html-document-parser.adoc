@@ -56,7 +56,7 @@ Output:
 
 == scout:scripts
 
-Writes all `script` tags in the HTML document which contain the webpack entryPoint name given. This requires that no custom splitChunks are defined.
+Writes all `script` tags in the HTML document which contain the given entry point name of the build. This requires that no custom splitChunks are defined.
 It automatically includes all chunks that are required by the given entry point. The entry point name must match the name in the `entry` section of the `webpack.config.js` file.
 
 Example:
@@ -83,7 +83,7 @@ Output:
 
 == scout:stylesheets
 
-Writes all `link` tags in the HTML document which contain the webpack entryPoint name given. This requires that no custom splitChunks are defined.
+Writes all `link` tags in the HTML document which contain the given entry point name of the build. This requires that no custom splitChunks are defined.
 It automatically includes all chunks that are required by the given entry point. The entry point name must match the name in the `entry` section of the `webpack.config.js` file.
 
 Example:
