@@ -294,7 +294,17 @@ The build now collects the attribute data types required for the (de)serializati
 Before, only classes having a `@typeName` decorator were considered.
 
 Migration: remove empty `@typeName()` decorators, e.g. on abstract data object classes.
-They are still required if the superclass differs from `BaseDoEntity` (which is not recommended!).
+
+=== @typeName Stores the Type Name as Class Metadata
+
+`@typeName` no longer creates a subclass of the data object class.
+It stores the type name in the metadata of the class, and the constructor of `BaseDoEntity` sets the `_type` attribute.
+
+* `@typeName` is only allowed on classes extending `BaseDoEntity`.
+TypeScript reports a type error otherwise, and the decorator throws an error at runtime.
+* The `_type` attribute is set before the field initializers of the subclasses run: a field initializer `_type = '...'` in a subclass now overrides the value of the decorator.
+* The decorated class is the class itself, so `Object.getPrototypeOf(MyDo)` returns the superclass declared in the code (before, it returned the class without decorator).
+Code using `Object.getPrototypeOf(MyDo).prototype` to access the prototype of the declared class has to use `MyDo.prototype`.
 
 === Removed and Renamed APIs
 
@@ -454,25 +464,24 @@ Replace them with Jasmine spies on the event handlers or with `setFixtures`.
 
 Therefore, update `eslint` to `10.16.0` in your `package.json` files.
 
-[[typescript-6]]
-== TypeScript 6 (Scout JS)
+[[typescript-7]]
+== TypeScript 7.1 (Scout JS)
 
-Scout requires TypeScript 6.0.3.
-Therefore, update `typescript` to `6.0.3` in your `package.json` files.
+Scout requires TypeScript 7.1 (currently `7.1.0-beta`), the new native TypeScript compiler (see https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/[Announcing TypeScript 7.1 Beta]).
+Therefore, update `typescript` to `7.1.0-beta` in your `package.json` files.
 
-TypeScript 6 changes several defaults and deprecates some options (see https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html#breaking-changes-and-deprecations-in-typescript-60[Breaking Changes and Deprecations in TypeScript 6.0]).
+TypeScript 6 and 7 change several defaults and deprecate some options (see https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html#breaking-changes-and-deprecations-in-typescript-60[Breaking Changes and Deprecations in TypeScript 6.0]).
 For projects extending `@eclipse-scout/tsconfig`, the following changes are relevant:
 
 * `strict` is now `true` by default.
 `@eclipse-scout/tsconfig` sets it to `false`, so the type checks stay the same.
 Projects with their own `tsconfig.json` (not extending `@eclipse-scout/tsconfig`) have to set `"strict": false` explicitly if they don't use strict mode.
 * `rootDir` now defaults to the directory containing the `tsconfig.json` instead of the common directory of all source files.
-The webpack build of Scout sets `rootDir` itself, so don't set it in your `tsconfig.json`:
-** Library builds (`libraryConfig`) use the module directory and emit the declarations if `"declaration": true` is set in the `tsconfig.json`.
-They are now written to a `src/main/js` subfolder of the `outDir`, e.g. `target/dist/d.ts/src/main/js/index.d.ts` instead of `target/dist/d.ts/index.d.ts` or `target/dist/d.ts/main/js/index.d.ts`.
+The build of Scout sets `rootDir` itself, so don't set it in your `tsconfig.json`:
+** Library builds (`libraryConfig`) emit the declarations if `"declaration": true` is set in the `tsconfig.json` and the types are checked (see <<rspack-build>>).
+They are written relative to the module directory, i.e. to a `src/main/js` subfolder of the `outDir`, e.g. `target/dist/d.ts/src/main/js/index.d.ts` instead of `target/dist/d.ts/index.d.ts` or `target/dist/d.ts/main/js/index.d.ts`.
 Adjust the `types` entries in your `package.json` (e.g. in `publishConfig`) accordingly.
-** Application builds use the file system root because they may contain the TypeScript sources of other modules.
-They no longer emit declarations, so `declaration` and `declarationMap` can be removed from the `tsconfig.json` of applications.
+** Application builds don't emit declarations, so `outDir`, `declaration` and `declarationMap` can be removed from the `tsconfig.json` of applications.
 * A module can no longer default export its own namespace (error TS2303 "Circular definition of import alias").
 Remove `export default self;` from your `index.ts` files.
 Keep `import * as self from './index';` if `self` is still used, e.g. for `ObjectFactory.get().registerNamespace('myNamespace', self);`.
@@ -490,42 +499,75 @@ export * from './MyWidget';
 ObjectFactory.get().registerNamespace('myNamespace', self);
 ----
 
-[[webpack-build]]
-== Updated Webpack Build (Scout JS)
+[[rspack-build]]
+== Rspack Instead of Webpack (Scout JS)
 
-The following dependencies have been removed from `@eclipse-scout/cli`: `copy-webpack-plugin`, `css-loader`, `mini-css-extract-plugin`, `terser-webpack-plugin`, `css-minimizer-webpack-plugin` and `fork-ts-checker-notifier-webpack-plugin`.
-If your webpack configuration (e.g. `webpack.config.js`) uses one of them, migrate it as follows:
+`@eclipse-scout/cli` builds with https://rspack.rs[Rspack] instead of webpack.
+Rspack provides the API of webpack, so most configurations continue to work.
+The file names of the configurations (`webpack.config.js`), the commands of `scout-scripts` and the functions of `@eclipse-scout/cli/scripts/webpack-defaults` (`libraryConfig`, `addThemes`, `markExternals`, `rewriteIndexImports`, `setDoTransformerOwnModuleNamespace`) stay the same.
 
-* `copy-webpack-plugin`: Use the `CopyPlugin` of webpack instead. It accepts the same patterns.
-+
-[source,js]
-----
-const {CopyPlugin} = require('webpack');
-config.plugins.push(new CopyPlugin({patterns: [{from: 'res', to: '.'}]}));
-----
-+
-Webpack refuses to copy files outside of `output.path` unless the target directory is allowed by `output.allowOutside`.
-The default configuration of Scout already allows it for Maven modules.
-* `mini-css-extract-plugin` and `css-loader`: Remove them from your rules and plugins.
-Webpack processes CSS natively, so a rule only needs the preprocessor loader and `type: 'css'`.
-The file name is configured by `output.cssFilename`, the options of `css-loader` are available under `module.parser.css` (see https://webpack.js.org/guides/native-css/#migration-guide[Native CSS migration guide]).
-* `terser-webpack-plugin` and `css-minimizer-webpack-plugin`: Use `minimizer-webpack-plugin` instead and pass the options of the minimizer with the `minify` option:
-+
-[source,js]
-----
-const MinimizerPlugin = require('minimizer-webpack-plugin');
-new MinimizerPlugin({
-  minify: {
-    implementation: MinimizerPlugin.esbuildMinify,
-    options: {legalComments: 'none'}
-  }
-});
-----
-* `fork-ts-checker-notifier-webpack-plugin`: Removed without replacement.
-If you still want desktop notifications, add the plugin to your own `package.json` and webpack configuration.
+The following dependencies have been removed from `@eclipse-scout/cli`: `webpack`, `ts-loader`, `esbuild`, `fork-ts-checker-webpack-plugin`, `fork-ts-checker-notifier-webpack-plugin`, `copy-webpack-plugin`, `css-loader`, `mini-css-extract-plugin`, `terser-webpack-plugin`, `css-minimizer-webpack-plugin` and `@cyclonedx/webpack-plugin`.
+If your configuration (e.g. `webpack.config.js`) uses webpack or one of these plugins, migrate it as follows:
+
+[cols="1,2"]
+|===
+|Before |After
+
+|`require('webpack')`
+|The `@rspack/core` used by `@eclipse-scout/cli`: `createRequire(require.resolve('@eclipse-scout/cli/package.json'))('@rspack/core')` (`createRequire` of the Node module `module`).
+A plain `require('@rspack/core')` only works if your module declares `@rspack/core` in the version of `@eclipse-scout/cli` as dependency itself.
+Webpack plugins which are not supported by Rspack have to be replaced, see the plugin compatibility list in the https://rspack.rs[Rspack documentation].
+
+|`copy-webpack-plugin`
+|`CopyRspackPlugin` of `@rspack/core`. It accepts the same patterns.
+
+|`mini-css-extract-plugin` and `css-loader`
+|Remove them from your rules and plugins.
+Rspack processes CSS natively, so a rule only needs the preprocessor loader and `type: 'css'`.
+The file name is configured by `output.cssFilename`, the options of `css-loader` are available under `module.parser.css`.
+
+|`terser-webpack-plugin` and `css-minimizer-webpack-plugin`
+|`SwcJsMinimizerRspackPlugin` and `LightningCssMinimizerRspackPlugin` of `@rspack/core`.
+
+|`ts-loader` (`args.tsOptions`)
+|TypeScript is transpiled by `builtin:swc-loader`, file by file.
+Therefore, `@eclipse-scout/tsconfig` enables `isolatedModules`, so the type check reports code which cannot be transpiled file by file.
+E.g. re-exported types require `export type` (error TS1205): replace `export {MyModel} from './MyModel';` with `export type {MyModel} from './MyModel';`.
+Otherwise, the build fails with an `ESModulesLinkingError` (export not found).
+Pass additional options of swc using the new argument `args.swcOptions`.
+`args.tsOptions` only supports `configFile` (the `tsconfig.json` used for the type check), other options are ignored.
+
+|`fork-ts-checker-webpack-plugin` (`args.forkTypeCheckOptions`)
+|The types are checked by the TypeScript compiler (`tsc`), see below. `args.forkTypeCheckOptions` has been removed and is ignored.
+Settings like `typescript.memoryLimit` are obsolete because the native compiler does not run in Node.js.
+
+|`WatchIgnorePlugin`
+|`watchOptions.ignored`
+
+|`findTsLoaderOptions` and `KeepNonceVariablePlugin` of `@eclipse-scout/cli`
+|Removed. Use `findTypeScriptCheckPlugin` to access the type check.
+|===
 
 Furthermore:
 
+* The argument `typeCheck` works as before (`true`, `false`, `fork`, `auto`).
+The types are now checked by running `tsc` for the `tsconfig.json` of the module, i.e. for all its files including the specs.
+Type errors in files which were not part of the bundle may therefore be reported for the first time.
+Library builds emit the declarations of their main sources only. The specs get no declarations.
+With `auto`, the types are no longer checked in additional runs (`--run` other than `default`) and in test runs without watch mode, as the default build checks all files of the module.
+If several runs including `default` are built at once (e.g. `--run default testing`), an explicit `typeCheck` only applies to the `default` run.
+Modules without a `tsconfig.json` are checked using a generated `target/tsconfig.type-check.json` based on `@eclipse-scout/tsconfig`.
+* The nonce for dynamically loaded scripts is set using `import.meta.rspackNonce` instead of `__webpack_nonce__`.
+Library builds keep `import.meta.rspackNonce`, so it is set on the runtime of the application.
+If you set the nonce yourself, use `import.meta.rspackNonce = nonce;` as well.
+* `--clean` keeps the declaration files (`*.d.ts`) in the output folder.
+* The build plugins of `@eclipse-scout/cli` moved to `scripts/build`.
+`AfterEmitWebpackPlugin` has been replaced by `FileListPlugin`, which creates the file list (without options), and `post-build.js` has been removed.
+Adjust the `require` statements if your configuration uses one of these files.
+* The argument `resDirArray` no longer defaults to `['res']`: no folders are copied if it is not set.
+If your module has a `res` folder, set `args.resDirArray = ['res'];` in its `webpack.config.js`.
+A listed folder which does not exist fails the build.
+// FIXME [mvi] 27.1: document the CycloneDX SBOM once it is created by an rspack plugin
 * `Less` deprecation warnings are no longer suppressed.
 Fix the reported code, e.g. call mixins with parentheses (`.my-mixin();` instead of `.my-mixin;`) and use `@{variable}` interpolation in at-rules (`@keyframes @{name}`).
 * Less math uses the default mode `parens-division` instead of the deprecated mode `always`: divisions are only calculated inside parentheses.

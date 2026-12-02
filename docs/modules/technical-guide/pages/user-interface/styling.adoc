@@ -27,7 +27,7 @@ This file should be put into your `src/main/js` folder and named `index.less`.
 Just include your new files using the LESS `@import` keyword.
 
 .Include a LESS file
-[source,less]
+[source,less,opts=novalidate]
 ----
 @import "style/colors";
 ----
@@ -44,7 +44,7 @@ If you have a look at the file `colors.less` you find all the colors you can use
 Let's say you want to change the background color of the header, you can redefine the variable `@desktop-header-background-color`.
 
 .Changing the background color of the header
-[source,less]
+[source,less,opts=novalidate]
 ----
 @desktop-header-background-color: @palette-red-4;
 ----
@@ -76,7 +76,7 @@ The default accent color of Scout is blue.
 So, instead of changing specific colors, you can try to change the accent color palette.
 For this example we use the slightly adjusted red palette, but you can use your own colors of course:
 
-[source,less]
+[source,less,opts=novalidate]
 ----
 @accent-color-0: @palette-red-0;
 @accent-color-1: @palette-red-1;
@@ -106,12 +106,12 @@ In Scout Classic a theme is activated by calling the method `AbstractDesktop#set
 
 In Scout JS you do the same thing by calling the method `Desktop#setTheme(name)`.
 
-If you have multiple themes and you want to start with a defined theme by default, you can set a property in the `config.properties` file on the Scout UI server. In the following example the theme _rainbow_ will be activated, which means the Scout application tries to load the CSS file `myapp-theme-rainbow.css` on start-up:
+If you have multiple themes, and you want to start with a defined theme by default, you can set a property in the `config.properties` file on the Scout UI server. In the following example the theme _rainbow_ will be activated, which means the Scout application tries to load the CSS file `myapp-theme-rainbow.css` on start-up:
 
 .config.properties
  scout.ui.theme=rainbow
 
-Note that Scout only provides an API to switch between themes. If the user of your Scout application should switch between various themes, your application must provide an UI element to do that. Scout provides no standard UI element for that. However, the Widgets apps for https://scout.bsi-software.com/widgets/[Scout Classic] and https://scout.bsi-software.com/jswidgets/[Scout JS] give you an idea of how you could implement that feature.
+Note that Scout only provides an API to switch between themes. If the user of your Scout application should switch between various themes, your application must provide a UI element to do that. Scout provides no standard UI element for that. However, the Widgets apps for https://scout.bsi-software.com/widgets/[Scout Classic] and https://scout.bsi-software.com/jswidgets/[Scout JS] give you an idea of how you could implement that feature.
 
 You have two options to customize CSS styles in your Scout project:
 
@@ -123,7 +123,7 @@ If your Scout application should have only a single theme, option 1 is the way t
 In order to understand Scout themes, take a look at the `myapp-theme.less` file which has been generated for your project by the Scout archetype. In the following examples we assume that the name of your project is _myapp_.
 
 .myapp-theme.less
-[source,less]
+[source,less,opts=novalidate]
 ----
 @import "~@eclipse-scout/core/src/index";
 @import "./src/main/js/index";
@@ -134,7 +134,7 @@ As you can see the theme bundles various LESS modules. Line 1 imports the LESS m
 We recommend making an index file for each Scout module. These index files import each single LESS file which belongs to that module. This excerpt from Scouts `index.less` shows how we import all distinct LESS files required to style the desktop or the LESS variable definitions for all colors used in the stylesheet:
 
 .Excerpt from Scout core index.less
-[source,less]
+[source,less,opts=novalidate]
 ----
 @import "desktop/Desktop";
 @import "desktop/DesktopLogo";
@@ -147,7 +147,7 @@ We recommend making an index file for each Scout module. These index files impor
 How does the dark theme for your Scout application look like? Like for the _default_ theme, we create a LESS file `myapp-theme-dark.less`, but this time we import the `index-dark` modules.
 
 .myapp-theme-dark.less
-[source,less]
+[source,less,opts=novalidate]
 ----
 @import "~@eclipse-scout/core/src/index-dark";
 @import "./src/main/js/index-dark";
@@ -156,7 +156,7 @@ How does the dark theme for your Scout application look like? Like for the _defa
 Let's take a look at the details in the `index-dark.less` file from the Scout core:
 
 .index-dark.less
-[source,less]
+[source,less,opts=novalidate]
 ----
 @import "index";
 @import "style/colors-dark";
@@ -168,7 +168,7 @@ The dark theme only extends new additional style and LESS variables or overrides
 This is what happens on line 2: `colors-dark.less` overrides some variables defined in the `colors.less` file from the default theme, like the gray colors:
 
 .Excerpt from Scout core index-dark.less
-[source,less]
+[source,less,opts=novalidate]
 ----
 @palette-gray-0: @palette-white;
 @palette-gray-1: #F5F5F5;
@@ -180,7 +180,7 @@ This is what happens on line 2: `colors-dark.less` overrides some variables defi
 
 === Build and Runtime
 
-Scout uses Webpack to run the LESS parser and build the CSS themes.
+Scout uses Rspack to run the LESS parser and build the CSS themes.
 Your application needs at least one default theme.
 The Scout archetype adds this theme to your `webpack.config.js`.
 If your application needs to work with multiple themes you must add them to the list of config entries.
