@@ -140,6 +140,7 @@ The new `AbstractLookupRestrictionDo` allows to create typed lookup restrictions
 
 === Further Improvements
 
+* `@typeName` no longer creates a subclass of the data object class: the class keeps its identity, and the type name is stored as metadata of the class.
 * The `_typeVersion` attribute is retained by default when deserializing, so a data object can be sent back to the Java backend unchanged.
 * `BaseDoEntity.equals` ignores `_typeVersion` if only present in one of the objects and treats `undefined` properties like missing properties.
 * The new deserializer option `deserializeBaseDoEntity` controls whether attributes which are already data objects are deep copied (default) or shared.
@@ -206,15 +207,15 @@ The shareable config `@eclipse-scout/eslint-config` has been updated accordingly
 
 To upgrade your application, see the xref:migration:migration-guide.adoc#eslint-10[Migration Guide].
 
-[[typescript-6]]
-== TypeScript 6 (Scout JS)
+[[typescript-7]]
+== TypeScript 7.1 (Scout JS)
 
-Scout now uses TypeScript 6.0 (see https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html[TypeScript 6.0 release notes]).
+Scout now uses TypeScript 7.1, the new native TypeScript compiler. It checks the types considerably faster than the old TypeScript 5.
 
 The Scout modules (e.g. `@eclipse-scout/core`) no longer provide a default export.
 Use named imports instead, e.g. `import {scout} from '@eclipse-scout/core';`.
 
-To upgrade your application, see the xref:migration:migration-guide.adoc#typescript-6[Migration Guide].
+To upgrade your application, see the xref:migration:migration-guide.adoc#typescript-7[Migration Guide].
 
 [[ecmascript-2023]]
 == ECMAScript 2023 (Scout JS)
@@ -230,24 +231,27 @@ The minimum supported browser versions have been raised accordingly:
 
 As all supported browsers natively support ES2023, Babel has been removed from the build:
 
-* The `target` of `@eclipse-scout/tsconfig` has been changed from `ESNext` to `ES2023`, so TypeScript compiles newer syntax down to ES2023.
+* TypeScript code is transpiled by swc for the supported browsers, which run ES2023 natively. Accordingly, the `target` of `@eclipse-scout/tsconfig` has been changed from `ESNext` to `ES2023`.
 * JavaScript files are no longer transpiled so developers still using JavaScript are encouraged to switch to TypeScript now. Otherwise, they have to ensure browser compatibility themselves.
-Webpack configurations which reference `babel-loader` (e.g. to adjust its rules) need to be adjusted.
+Build configurations which reference `babel-loader` (e.g. to adjust its rules) need to be adjusted.
 
 For details, see xref:technical-guide:user-interface/browser-support.adoc[Browser Support].
 
-[[webpack-build]]
-== Updated Webpack Build (Scout JS)
+[[rspack-build]]
+== Rspack Build (Scout JS)
 
-The webpack build of `@eclipse-scout/cli` has been updated to webpack 5.113 and now uses its built-in features instead of plugins which have been deprecated by the webpack team:
+The build of `@eclipse-scout/cli` now uses https://rspack.rs[Rspack] 2.3, a bundler written in Rust providing the API of webpack:
 
-* CSS: The CSS compiled by `less-loader` is processed and extracted by webpack itself (https://webpack.js.org/guides/native-css/[native CSS]).
+* TypeScript is transpiled by the built-in swc loader of Rspack.
+The types are checked by the TypeScript compiler in parallel to the bundling.
+It also emits the declarations of libraries if the types are checked (not by default in production builds), except in watch mode.
+* CSS: The CSS compiled by `less-loader` is processed and extracted by Rspack itself (native CSS).
 `css-loader` and `mini-css-extract-plugin` are no longer used.
-* Static resources: The resources are copied by the `CopyPlugin` built into webpack instead of `copy-webpack-plugin`.
-* Minification: JavaScript and CSS are minified by `minimizer-webpack-plugin` (using esbuild, as before) instead of `terser-webpack-plugin` and `css-minimizer-webpack-plugin`.
+* Static resources are copied by `CopyRspackPlugin`, JavaScript and CSS are minified by swc and Lightning CSS.
+* The attribute data types of data objects are collected by a loader based on the new API of TypeScript 7.
+// FIXME [mvi] 27.1: describe the CycloneDX SBOM once it is created by an rspack plugin
 
-The output of the build is unchanged.
 Furthermore, `fork-ts-checker-notifier-webpack-plugin` has been removed, so no desktop notification is shown anymore if the type check fails in watch mode.
 The errors are still printed to the console.
 
-To migrate custom webpack configurations, see the xref:migration:migration-guide.adoc#webpack-build[Migration Guide].
+To migrate custom build configurations, see the xref:migration:migration-guide.adoc#rspack-build[Migration Guide].
