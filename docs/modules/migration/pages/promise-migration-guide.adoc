@@ -118,7 +118,7 @@ Besides `+JQuery.Promise<T>+` -> `+Promise<T>+`, these `@eclipse-scout/core` API
 |rejected with a single `AjaxError` (created in `+_callImpl()+`); `pendingCall` is a native promise; the jqXHR of the current or most recent request is available as `xhr` (e.g. for the HTTP status of a successful request)
 
 |`Call.abort()` (e.g. `AjaxCall`)
-|rejected with an `AjaxError` with `+textStatus === 'abort'+`, with the error of the last try if aborted while a retry was scheduled, or resolved if the response arrived before the abort
+|rejected with an `AjaxError` with `+textStatus === 'abort'+`, with the error of the last try if aborted while a retry was scheduled
 |always rejects with an `AbortError`.
 Replace checks for `+error.textStatus === 'abort'+` with `error instanceof AbortError`
 
