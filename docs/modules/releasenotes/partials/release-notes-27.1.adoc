@@ -197,3 +197,19 @@ Use it in asynchronous code to stop a promise chain before accessing a widget th
 
 
 For details, see xref:technical-guide:user-interface/error-handling.adoc[Error Handling].
+
+== Cancellation of REST Calls (Scout JS)
+
+Aborting a request in the browser does not stop its processing on the server.
+Like the Scout Classic REST client, Scout JS now sends a cancellation request when an `AjaxCall` is aborted, so the server can cancel the corresponding `RunContext`.
+
+If a request targets a `System` that supports cancellation, the `AjaxCall` adds a unique request ID in the `X-ScoutRequestId` header.
+When the request is aborted while it is still running, a cancellation request is sent for this request id to that system.
+
+Systems are cancellable by default.
+For a REST application that does not provide the `CancellationResource`, disable cancellation using the new `cancellable` property:
+
+[source,typescript,opts=novalidate]
+----
+systems.getOrCreate('my-application', {baseUrl: 'my-api', cancellable: false});
+----
