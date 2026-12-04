@@ -181,6 +181,7 @@ When the build runs all the folders specified by the `resDirArray` argument are 
 Scout targets ECMAScript 2023, which is natively supported by all xref:technical-guide:user-interface/browser-support.adoc[supported browsers].
 TypeScript code is compiled by the built-in swc loader of Rspack (`builtin:swc-loader`) for the browsers of the Rspack `target` (`browserslist:firefox >= 146, chrome >= 110, safari >= 16.4`), which fully support ES2023.
 The files are transpiled one by one. Therefore, `@eclipse-scout/tsconfig` enables the TypeScript option `isolatedModules`, so the type check reports code which cannot be transpiled file by file (e.g. re-exported types without `export type`).
+Decorators are transpiled as standard ECMAScript decorators (version 2023-11, including decorator metadata). The helpers are imported from `@swc/helpers`.
 Additional options of swc can be passed using the argument `swcOptions`.
 JavaScript code is not transpiled.
 

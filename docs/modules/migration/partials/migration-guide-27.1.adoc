@@ -499,6 +499,57 @@ export * from './MyWidget';
 ObjectFactory.get().registerNamespace('myNamespace', self);
 ----
 
+[[standard-decorators]]
+== Standard Decorators (Scout JS)
+
+Scout uses the standard ECMAScript decorators (version 2023-11, including decorator metadata) instead of the experimental legacy TypeScript decorators:
+
+* `@eclipse-scout/tsconfig` no longer enables `experimentalDecorators` and adds `esnext.decorators` to the `lib`.
+Remove `experimentalDecorators` and `emitDecoratorMetadata` from your own `tsconfig.json` files.
+* The decorators of Scout store their values in the metadata of the class (`Symbol.metadata`).
+`reflect-metadata` is no longer a dependency of `@eclipse-scout/core`.
+If your code uses `Reflect.metadata`, `Reflect.defineMetadata` or `Reflect.getMetadata`, migrate it to decorator metadata (`context.metadata`, see below) or add `reflect-metadata` as dependency to your module.
+* Migrate your own decorators to the signature of the standard decorators: they receive the decorated value and a context object instead of the target, the property key and the descriptor.
++
+[source,typescript,opts=novalidate]
+----
+// before
+export function myHint(hint: string) {
+  return (target: Constructor) => {
+    Reflect.defineMetadata('my.hint', hint, target);
+  };
+}
+const hint = Reflect.getMetadata('my.hint', MyClass);
+
+// after
+export function myHint(hint: string) {
+  return (value: Constructor, context: ClassDecoratorContext) => {
+    context.metadata['my.hint'] = hint;
+  };
+}
+const hint = MyClass[Symbol.metadata]?.['my.hint'];
+----
+* The arguments of a decorator are evaluated before the decorated class is initialized.
+Therefore, they cannot refer to the decorated class itself (error TS2449 "Class used before its declaration").
+Replace such references with a constant or use a string literal:
++
+[source,typescript,opts=novalidate]
+----
+// before
+@typeName(MyDo.TYPE_NAME)
+export class MyDo extends BaseDoEntity {
+  static TYPE_NAME = 'myApp.My';
+}
+
+// after
+const MY_TYPE_NAME = 'myApp.My';
+
+@typeName(MY_TYPE_NAME)
+export class MyDo extends BaseDoEntity {
+  static TYPE_NAME = MY_TYPE_NAME;
+}
+----
+
 [[rspack-build]]
 == Rspack Instead of Webpack (Scout JS)
 
