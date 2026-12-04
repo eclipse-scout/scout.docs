@@ -249,7 +249,10 @@ It also emits the declarations of libraries if the types are checked (not by def
 `css-loader` and `mini-css-extract-plugin` are no longer used.
 * Static resources are copied by `CopyRspackPlugin`, JavaScript and CSS are minified by swc and Lightning CSS.
 * The attribute data types of data objects are collected by a loader based on the new API of TypeScript 7.
-// FIXME [mvi] 27.1: describe the CycloneDX SBOM once it is created by an rspack plugin
+* The CycloneDX SBOM of production builds is created by the new `CycloneDxRspackPlugin` of `@eclipse-scout/cli`.
+It is written to `target/cyclonedx/bom.json` of the module, outside the output folder, so it is no longer part of the npm package.
+Libraries now get an SBOM as well: it contains the packages of their externals and their runtime dependencies.
+For details, see xref:technical-guide:user-interface/build-stack.adoc#sbom[Software Bill of Materials (SBOM)].
 
 Furthermore, `fork-ts-checker-notifier-webpack-plugin` has been removed, so no desktop notification is shown anymore if the type check fails in watch mode.
 The errors are still printed to the console.
