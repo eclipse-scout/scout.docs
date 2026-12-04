@@ -216,7 +216,22 @@ The compiled CSS is processed and extracted by Rspack itself (native CSS).
 In order to profit from Scout`s `Less` variables (see xref:technical-guide:user-interface/styling.adoc[]) we recommend to use Less as well.
 Since it is already configured, you won't have to do anything but to write your CSS rules.
 
-// FIXME [mvi] 27.1: describe the CycloneDX SBOM (bom.json) and the arguments cyclonedxSkip and cyclonedxVersion once the SBOM is created by an rspack plugin
+[#sbom]
+=== Software Bill of Materials (SBOM)
+
+Production builds create a https://cyclonedx.org/[CycloneDX] SBOM in JSON format: `target/cyclonedx/bom.json` in the module folder.
+It is written outside the output folder, so it is neither part of the jar or the npm package of the module nor listed in its file list.
+It is created by the `CycloneDxRspackPlugin` of `@eclipse-scout/cli`. Its result corresponds to the one of the https://github.com/CycloneDX/cyclonedx-webpack-plugin[CycloneDX webpack plugin] with the options `reproducibleResults` and `collectEvidence` (without XML output and validation).
+
+* Each package containing a bundled module is a component. Its licenses are taken from the `package.json` and the license files of the package are added as evidence.
+* Credentials are removed from the URLs of the packages (repository, homepage, issue tracker and download URL).
+* The dependencies between the components are derived from the module graph, including dynamic imports.
+* The package of the module built is the root component (`metadata.component`) of type `application`.
+* Library builds (see <<authoring-libraries>>) bundle no dependencies, as they are externals. Therefore, the SBOM of a library contains the installed packages of the externals and their runtime dependencies (`dependencies`, `optionalDependencies` and `peerDependencies`, recursively). Its root component is of type `library`.
+* The SBOM is reproducible: it contains no serial number and no timestamp, and its lists are sorted. So builds of the same sources and installed packages create identical SBOMs.
+
+The SBOM is controlled by the arguments `cyclonedxSkip` and `cyclonedxVersion` (see <<build-arguments>>).
+Development builds and additional runs (`--run` other than `default`, e.g. `global` or `testing`) create no SBOM, so there is one SBOM per module.
 
 [#test-configuration]
 == Test Configuration
@@ -335,6 +350,8 @@ The build commands accept some arguments you can use to adjust the build without
 . typeCheck: `true`, `false`, `fork` or `auto`, see <<type-check>>. Default is `auto`.
 . tsOptions: TypeScript options. Supports `configFile`, the `tsconfig.json` used for the type check. Default is the `tsconfig.json` of the module.
 . swcOptions: options passed to the swc loader which transpiles the TypeScript code, see <<EcmaScript Version>>.
+. cyclonedxSkip: `true`, to create no CycloneDX SBOM in production builds, see <<sbom>>. Default is `false`.
+. cyclonedxVersion: the CycloneDX spec version of the SBOM. Default is `1.6`.
 
 In order to set an argument make sure to separate the arguments using \-- from the command. Example:
 
