@@ -80,7 +80,7 @@ The build-time detection of the attribute data types of data objects now resolve
 * Utility types `Partial`, `Required`, `Readonly` and `NonNullable`
 * Parenthesized types
 
-Furthermore, the value of the `@typeName` decorator can now refer to a class constant, e.g. `@typeName(MyDo.TYPE_NAME)`.
+Furthermore, the value of the `@typeName` decorator can now refer to imported constants and to properties of constant objects, e.g. `@typeName(TYPE_NAMES.MY_DO)`.
 
 === Empty @typeName No Longer Required
 
@@ -217,6 +217,15 @@ The Scout modules (e.g. `@eclipse-scout/core`) no longer provide a default expor
 Use named imports instead, e.g. `import {scout} from '@eclipse-scout/core';`.
 
 To upgrade your application, see the xref:migration:migration-guide.adoc#typescript-7[Migration Guide].
+
+[[standard-decorators]]
+== Standard Decorators (Scout JS)
+
+Scout now uses the standard ECMAScript decorators including decorator metadata instead of the experimental legacy TypeScript decorators.
+The decorators of Scout (e.g. `@typeName` and `@objectFactoryHints`) store their values in the metadata of the class (`Symbol.metadata`).
+`reflect-metadata` is no longer a dependency of `@eclipse-scout/core`.
+
+To upgrade your application, see the xref:migration:migration-guide.adoc#standard-decorators[Migration Guide].
 
 [[ecmascript-2023]]
 == ECMAScript 2023 (Scout JS)

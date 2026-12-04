@@ -453,7 +453,7 @@ It recursively supports (de)serializing such Data Objects in a way compatible wi
 It supports base types like `number`, `string`, `boolean`, but also more complex types like `Array`, `Date`, `Map`, `Set` or nested Data Objects.
 Also, TypeScript specific types like `Record` or https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#literal-types[string literal types] are supported.
 
-Similar to a Data Object in Java it extends a common base class named `BaseDoEntity` and holds an annotation (called https://www.typescriptlang.org/docs/handbook/decorators.html[Decorator] in TypeScript) providing the type name:
+Similar to a Data Object in Java it extends a common base class named `BaseDoEntity` and holds an annotation (called https://github.com/tc39/proposal-decorators[Decorator]) providing the type name:
 [source,typescript]
 ----
 @typeName('docu.DocumentationSample') // <1>
