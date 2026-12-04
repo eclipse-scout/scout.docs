@@ -567,7 +567,17 @@ Adjust the `require` statements if your configuration uses one of these files.
 * The argument `resDirArray` no longer defaults to `['res']`: no folders are copied if it is not set.
 If your module has a `res` folder, set `args.resDirArray = ['res'];` in its `webpack.config.js`.
 A listed folder which does not exist fails the build.
-// FIXME [mvi] 27.1: document the CycloneDX SBOM once it is created by an rspack plugin
+* The CycloneDX SBOM is created by `CycloneDxRspackPlugin` of `@eclipse-scout/cli` instead of `CycloneDxWebpackPlugin` of `@cyclonedx/webpack-plugin`.
+It creates `bom.json` only (no `bom.xml`, no `.well-known/sbom`) and supports the options `specVersion`, `outputLocation`, `rootComponentType` and `externalDependencies` only.
+The SBOM is always reproducible (no serial number and timestamp) and contains the license files as evidence.
+If your configuration accesses or replaces the plugin, adjust it accordingly.
+The arguments `cyclonedxSkip` and `cyclonedxVersion` stay the same.
+* The SBOM is written to `target/cyclonedx/bom.json` of the module instead of `cyclonedx/bom.json` of the output folder (e.g. `target/dist/prod`).
+It is therefore no longer part of the npm package and the file list.
+If a process (e.g. a CI job uploading the SBOM) reads it from the old location, adjust the path.
+* Library builds (`libraryConfig`) now create an SBOM too (`rootComponentType: 'library'`), containing the installed packages of the externals and their runtime dependencies.
+Use `--cyclonedxSkip true` to disable it.
+* Only the default run creates the SBOM. Additional runs (`--run` other than `default`, e.g. `global` or `testing`) no longer overwrite it.
 * `Less` deprecation warnings are no longer suppressed.
 Fix the reported code, e.g. call mixins with parentheses (`.my-mixin();` instead of `.my-mixin;`) and use `@{variable}` interpolation in at-rules (`@keyframes @{name}`).
 * Less math uses the default mode `parens-division` instead of the deprecated mode `always`: divisions are only calculated inside parentheses.
