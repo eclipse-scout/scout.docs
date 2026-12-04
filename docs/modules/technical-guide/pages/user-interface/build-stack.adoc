@@ -209,6 +209,7 @@ The test commands (e.g. `test:ci`) don't check the types, as the build of the mo
 The build collects the data types of the attributes of all data objects (classes extending `BaseDoEntity` directly or indirectly) from the TypeScript declarations.
 It stores them in the metadata of the class, so that the attributes are converted to the right type when a data object is serialized or deserialized.
 Data objects with a `@typeName` decorator are registered in the `DataObjectInventory` as well.
+The modules of data objects used as attribute types are imported by the build, so they are part of the bundle even if the code uses them as type only.
 
 === CSS Preprocessor
 
