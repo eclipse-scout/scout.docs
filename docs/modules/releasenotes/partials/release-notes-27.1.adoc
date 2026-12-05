@@ -267,3 +267,10 @@ Furthermore, `fork-ts-checker-notifier-webpack-plugin` has been removed, so no d
 The errors are still printed to the console.
 
 To migrate custom build configurations, see the xref:migration:migration-guide.adoc#rspack-build[Migration Guide].
+
+== Parallel Unit Tests (Scout JS)
+
+`test:ci` of `@eclipse-scout/cli` now runs the specs in several Chrome instances in parallel, each running a part of the top-level suites.
+By default, it uses one instance per two CPUs, limited by the free memory and to at most 4.
+
+For details, see xref:technical-guide:user-interface/build-stack.adoc#parallel-tests[Parallel Execution].

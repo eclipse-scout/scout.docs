@@ -283,9 +283,27 @@ JasmineScout.runTestSuite(context);
 This code tells Rspack to require all files ending in `Spec.js`. This will generate one big test bundle, but since source maps are enabled, you can debug the actual test files easily.
 The last line installs the given context and also runs a Scout app so that the Scout environment is properly set up.
 
+[#parallel-tests]
+=== Parallel Execution
+
+`test:ci` runs the specs in several headless Chrome instances in parallel.
+Each instance loads the same spec bundle, but runs only a part of the top-level suites (typically the `describe` of a spec file).
+The order of the specs within a suite stays the same.
+The results of all instances are combined into one console output and one JUnit report.
+
+By default, `test:ci` uses one instance per two CPUs, limited by the free memory (1 GB per instance plus 1 GB for the objects created by the specs) and to at most 4.
+The free memory is the memory not used by other processes (e.g. the Maven build), within the memory limit of a container if there is one.
+With `--headless=false`, it uses one instance.
+Use the argument `parallel` (or `config.parallel` in the `test.config.js`) to set the number of instances, e.g. `--parallel=1` to run all specs in one instance.
+
+The top-level suites are distributed by their number of specs: the largest first, each to the instance with the least specs.
+
+Unlike `test:ci`, `testserver:start` runs all specs in one browser.
+
 === Reporting
 
 After running the tests, the results are put in the file `test-results/browser_version/test-results.xml`.
+If the specs run in several instances (see <<parallel-tests>>), the file contains the results of all instances.
 The file uses the `junit` format, so it can be interpreted by any tool supporting it, e.g. Jenkins.
 
 [#command-line-interface-cli]
@@ -395,6 +413,7 @@ The test commands accept the following arguments you can use to adjust the test 
 . openBrowser: `false` to start the test server of testserver:start without opening Chrome.
 . port: port of the test server for testserver:start and testserver:stop. Default is `9876`.
 . junitReportDir: directory of the file `test-results.xml`. Default is `test-results`.
+. parallel: number of Chrome instances test:ci runs the specs in (see <<parallel-tests>>). Default depends on the CPUs and the free memory.
 
 Example usage:
 
