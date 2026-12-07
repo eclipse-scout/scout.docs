@@ -26,6 +26,9 @@
   <properties>
     <org.eclipse.scout.rt.version>27.1-SNAPSHOT</org.eclipse.scout.rt.version>
     <master_npm_release_dependency_mapping>--mapping.0.regex=@eclipse-scout --mapping.0.version=${org.eclipse.scout.rt.version}</master_npm_release_dependency_mapping>
+    <!-- Load Mockito as Java agent (required for inline mocking on Java 21+). -->
+    <!--suppress UnresolvedMavenProperty -->
+    <master_test_agentArgLine>-javaagent:"${org.mockito:mockito-core:jar}"</master_test_agentArgLine>
   </properties>
 
   <dependencyManagement>
