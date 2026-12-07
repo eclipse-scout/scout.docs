@@ -144,7 +144,7 @@ Links are possible as well.
 ==== Manual Encoding
 
 It is also possible to encode any String manually using `StringUtility.htmlEncode(String)`. `org.eclipse.scout.rt.platform.html.HTML` uses this method internally for encoding.
-However, using `HTML` is recommended, where possible, because it is more concise and leads to less errors.
+However, using `HTML` is recommended, where possible, because it is more concise and leads to fewer errors.
 
 ==== Using a White-List Filter
 
@@ -248,7 +248,7 @@ To enable the feature this REST resource needs to be added to the server and the
 ----
 
 .bootstrap the `access` utility in the entry file `myapp.js`
-[source,javascript]
+[source,javascript,opts=novalidate]
 ----
 new App().init({
   bootstrap: {
@@ -258,7 +258,7 @@ new App().init({
 ----
 
 If the visibility of a field depends on a permission the `access` utility can be used to evaluate this permission.
-The method `quickCheck` returns a `boolean` while `check` returns a `JQuery.Promise<boolean>`
+The method `quickCheck` returns a `boolean` while `check` returns a `Promise<boolean>`
 
 [source,ts]
 ----
@@ -333,7 +333,7 @@ protected override _evalPermissionQuick(permission: Permission): boolean {
   return super._evalPermissionQuick(permission) && this.bar === permission.bar;
 }
 
-protected override _evalPermission(permission: Permission): JQuery.Promise<boolean> {
+protected override _evalPermission(permission: Permission): Promise<boolean> {
   // call server to evaluate foo and bar
   return ajax.getJson(`api/permissions/checkFooBar/${permission.foo}/${permission.bar}`)
     .catch((error) => {
@@ -424,7 +424,7 @@ public static class ApiIdSignatureFilterContributor implements IServletFilterCon
 ----
 
 IMPORTANT: A signed `IId` may contain special characters such as `#` or `;`.
-When such an `IId` is used as an URL parameter it needs to be encoded (see https://www.ietf.org/rfc/rfc3986.html#section-2[RFC 3986]).
+When such an `IId` is used as a URL parameter it needs to be encoded (see https://www.ietf.org/rfc/rfc3986.html#section-2[RFC 3986]).
 This encoding needs to be done in the application, you can use e.g. `encodeURIComponent()` in JS or `IOUtility.urlEncode()` in Java.
 In addition, make sure that no part of your infrastructure setup (e.g. a proxy) decodes these URL encoded parameters before the request reaches your Scout server as this will lead to unexpected behaviour.
 If you are using e.g. an Apache reverse proxy (see https://httpd.apache.org/docs/current/mod/mod_proxy.html[Apache documentation]) consider enabling the `nocanon` flag as this particular proxy will decode all URLs by default.

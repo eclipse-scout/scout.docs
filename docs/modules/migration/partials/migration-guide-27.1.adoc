@@ -50,11 +50,11 @@ Usage example in your package.json:
   "version": "1.0.0",
   "devDependencies": {
     "@eclipse-scout/cli": "{node-version}",
-    "@eclipse-scout/releng": "~26.2.0"
+    "@eclipse-scout/releng": "~27.1.0"
   },
   "dependencies": {
     "@eclipse-scout/core": "{node-version}",
-    "jquery": "3.7.1"
+    "jquery": "4.1.0"
   }
 }
 ----
@@ -81,14 +81,33 @@ To install the Scout SDK into your existing Eclipse IDE, use this P2 update site
 
 // ----------------------------------------------------------------------------
 
+[[build-requirements]]
 == New Build & Runtime Requirements
 
 Scout 27.1 requires at least the following:
 
-* Build and runtime of Scout 27.1 require Java 25. The compiler target level is set to Java 21.
+* Build and runtime of Scout 27.1 require Java 25. The compiler target level is set to Java 25.
 * Furthermore, the build requires
-** Node: >= 24.12.0
-** Pnpm: >= 10.26.1
+** Node: >= 26.14.0
+** Pnpm: >= 12.25.1
+
+[[browser-support]]
+=== New Minimum Browser Versions (Scout JS)
+
+Scout JS now uses the full ECMAScript 2023 feature set (see xref:releasenotes:release-notes.adoc#ecmascript-2023[release notes]).
+Therefore, the minimum supported browser versions have been raised:
+
+[cols="1,1,1"]
+|===
+|Browser |Old |New
+
+|Mozilla Firefox |92 |146
+|Chromium (Google Chrome, Microsoft Edge, Brave, Opera) |93 |110
+|Apple Safari (iOS) |15.4 |16.4
+|===
+
+Make sure the users of your application use a supported browser.
+See xref:technical-guide:user-interface/browser-support.adoc[Browser Support] for details.
 
 == Jackson Behavior Changes
 
@@ -124,9 +143,9 @@ In Scout Classic the following methods have been moved:
 * `AbstractPageWithTable.isLimitedResult` -> `ITable.isLimitedResult`
 * `AbstractPageWithTable.setLimitedResult` -> `ITable.setLimitedResult`
 
-So intead calling these methods on the page, call them on the corresponding Table. E.g. `myPage.getTable().setResultInfo()`.
+So instead of calling these methods on the page, call them on the corresponding Table. E.g. `myPage.getTable().setResultInfo()`.
 
-In Scout JS the function `Table.setLimitedResultTableStatus` was renamed to `Table.updateLimitedResultTableStatus` and requires no argument anymore as the table now directly holds the `limitedResult` property. Furthermore, the function `TableMaxResultsHelper.isLoadMoreDataPossible` now requires the whole table as argument for maximum flexiblity.
+In Scout JS the function `Table.setLimitedResultTableStatus` was renamed to `Table.updateLimitedResultTableStatus` and requires no argument anymore as the table now directly holds the `limitedResult` property. Furthermore, the function `TableMaxResultsHelper.isLoadMoreDataPossible` now requires the whole table as argument for maximum flexibility.
 
 == Moved classes for Expanded Anti-CSRF Support
 
@@ -166,7 +185,7 @@ The following method signatures have changed:
 
 All implementations and usages may need to be adjusted.
 
-== Support for placeholders
+== Support for Placeholders
 
 Placeholder support has been added at top level and is therefore available throughout the form field hierarchy.
 As a consequence, this change may affect existing customizations in your project.
@@ -227,7 +246,7 @@ Now `false` or any falsy value including `null` (but not `undefined`) that is pa
 
 === TypeVersion Attribute
 
-When deserializing a dataobject, the `_typeVersion` attribute is now always retained by default.
+When deserializing a dataobject, the `_typeVersion` attribute is now retained by default.
 In former releases the default was to only retain it if the target object is not a `BaseDoEntity`.
 This change makes it more consistent and ensures the dataobject can be sent back to the Java backend without difference.
 
@@ -277,7 +296,7 @@ Migration:
 * Replace `interface MyLookupRowDo extends LookupRowDo<string>` by `@typeName('my.LookupRow') class MyLookupRowDo extends LookupRowDo<string>`. The type name must match the `@TypeName` of the Java class.
 * The type parameter of `LookupResponse` must now extend `LookupRowDo`.
 * `AjaxError.errorDo` is now always an `ErrorDo` instance. `AjaxError.isErrorDo` is now a type guard for `ModelOf<ErrorDo>`.
-* `Calendar.setResources` and `CalendarModel.resources` accept models as well. Use `CalendarResourceDo.ensure` to convert a model to an instance.
+* `Calendar.setResources` and `CalendarModel.resources` accept models as well. Use `dataObjects.ensure` to convert a model to an instance.
 
 === ValueDo
 
@@ -294,7 +313,17 @@ The build now collects the attribute data types required for the (de)serializati
 Before, only classes having a `@typeName` decorator were considered.
 
 Migration: remove empty `@typeName()` decorators, e.g. on abstract data object classes.
-They are still required if the superclass differs from `BaseDoEntity` (which is not recommended!).
+
+=== @typeName Stores the Type Name as Class Metadata
+
+`@typeName` no longer creates a subclass of the data object class.
+It stores the type name in the metadata of the class, and the constructor of `BaseDoEntity` sets the `_type` attribute.
+
+* `@typeName` is only allowed on classes extending `BaseDoEntity`.
+TypeScript reports a type error otherwise, and the decorator throws an error at runtime.
+* The `_type` attribute is set before the field initializers of the subclasses run: a field initializer `_type = '...'` in a subclass now overrides the value of the decorator.
+* The decorated class is the class itself, so `Object.getPrototypeOf(MyDo)` returns the superclass declared in the code (before, it returned the class without decorator).
+Code using `Object.getPrototypeOf(MyDo).prototype` to access the prototype of the declared class has to use `MyDo.prototype`.
 
 === Removed and Renamed APIs
 
@@ -341,7 +370,8 @@ Migration:
 
 === Data Object Visitors
 
-`dataObjectVisitors` now visits all properties of a `BaseDoEntity` except `_type`, `_typeVersion` and `_contributions`. Before, all properties starting with `_` were skipped.
+`dataObjectVisitors` now visits all properties of a `BaseDoEntity` except `_type`, `_typeVersion` and `_contributions`.
+Before, all properties starting with an underscore were skipped.
 
 === Data Object Properties in ModelAdapter
 
@@ -359,19 +389,359 @@ Return a `DoMapEntity` instead. It can be created from a map using `DoMapEntity.
 
 Override `acceptResourceForMapReturnValueCheck` or `acceptMethodForMapReturnValueCheck` to exclude resources or methods from the check.
 
-== Ensure Correct Jasmine Version is Used
+[[build-stack]]
+== JavaScript Build Stack Changes
 
-If you have JavaScript tests, you likely have a dependency to Jasmine 5.x.
-Unfortunately, the version 4.6.1 is still used because `karma-jasmine` has a dependency to jasmine 4.6.1.
-Because karma is deprecated there is no newer version with a dependency to Jasmine 5.
-To ensure the correct version is used, add an override in your `pnpm-workspace.yaml` to force pnpm to use Jasmine 5.x.
+The JavaScript build toolchain has been modernized. The build now requires Node.js 26 and pnpm 12, it uses Rspack instead of webpack, as well as TypeScript 7.1 and standard ECMAScript decorators.
+It also targets ES2023, so the minimum browser versions are raised accordingly.
+The front-end dependencies are upgraded to jQuery 4 and ESLint 10.
+Karma is replaced by jasmine-browser-runner with Jasmine 7 and test:ci can now run the specs in several Chrome instances in parallel.
+The release tooling generates pnpm overrides in a new format, which it migrates automatically.
+See the next sections for more details.
+
+[[scout-overrides]]
+=== New Format of the Scout Overrides in pnpm-workspace.yaml
+
+The overrides pinning the transitive dependencies, which are generated by the `install` command of `@eclipse-scout/releng`, are written in a new format.
+The `scout.overrides` block merged into the `overrides` using `<<: *scout-overrides` has been replaced by entries written directly into the `overrides`, between two marker comments.
+Each generated override has the pinned version as version selector, so pnpm applies it only to dependencies whose declared range includes this version.
+
+Before:
 
 [source,yaml,opts=novalidate]
 ----
+scout:
+  overrides: &scout-overrides
+    lodash: 4.17.21
+    parent>lodash: 4.17.20
 overrides:
   <<: *scout-overrides
-  jasmine-core: "5.13.0"
+  foo: 1.2.3
 ----
+
+After:
+
+[source,yaml]
+----
+overrides:
+  foo: 1.2.3
+  # >>> generated by @eclipse-scout/releng, do not edit until the end marker
+  lodash@4.17.21: 4.17.21
+  parent>lodash@4.17.20: 4.17.20
+  # <<< end of generated overrides
+----
+
+The `pnpm-workspace.yaml` files are migrated automatically by the next local `install` of `@eclipse-scout/releng` with the update mode `required` (default) or `all`, e.g. using the `pnpm-install` script of your `package.json`.
+The Maven build uses the update mode `snapshots`, which does not migrate the files.
+During the migration, the `scout` block and the merge key are removed and the generated overrides are written between the markers.
+Commit the migrated `pnpm-workspace.yaml` files afterward.
+
+Furthermore:
+
+* Overrides outside the markers (e.g. written manually) are kept. No override is generated for a dependency that already has a manual override for the same parent.
+* Do not edit the entries between the markers and do not remove only one of the markers: the generator fails if a marker is missing or duplicated.
+
+See the https://www.npmjs.com/package/@eclipse-scout/releng[README of @eclipse-scout/releng] for details.
+
+[#karma-replaced]
+=== Karma Replaced by jasmine-browser-runner
+
+Karma has reached its end of life and has been replaced by https://github.com/jasmine/jasmine-browser-runner[jasmine-browser-runner].
+At the same time Jasmine has been updated to version 7.
+The commands `test-server:start`, `test-server:stop` and `test:ci` of `scout-scripts` (`@eclipse-scout/cli`) stay the same, only their configuration and arguments change.
+
+==== Dependencies
+
+* Remove the dependencies `karma`, `karma-*`, `@metahub/karma-jasmine-jquery` and `@eclipse-scout/karma-jasmine-scout` from your `package.json` files.
+* Update `jasmine-core` to `7.0.2`, `@types/jasmine` to `7.0.0` and `jasmine-ajax` to `5.0.0`.
+
+==== Test Configuration
+
+Rename the file `karma.conf.js` of each module to `test.config.js` and use the new base configuration `@eclipse-scout/cli/scripts/test-defaults`.
+As long as a module still contains a `karma.conf.js`, the Maven build fails with an error, so the specs cannot be skipped unnoticed.
+Static resources are no longer added using `config.files` and `config.proxies`, map the URL path to the directory in `config.resources` instead.
+
+Before:
+
+[source,js,opts=novalidate]
+----
+const baseConfig = require('@eclipse-scout/cli/scripts/karma-defaults');
+const path = require('path');
+
+module.exports = (config, specEntryPoint) => {
+  baseConfig(config, specEntryPoint);
+
+  const resDir = path.resolve('test/_res').replace(/\\/g, '/') + '/';
+  config.files.push({pattern: resDir + '**/*.*', watched: false, included: false});
+  config.proxies['/_res/'] = '/absolute' + resDir;
+};
+----
+
+After:
+
+[source,js,opts=novalidate]
+----
+const baseConfig = require('@eclipse-scout/cli/scripts/test-defaults');
+const path = require('path');
+
+module.exports = (config, specEntryPoint) => {
+  baseConfig(config, specEntryPoint);
+
+  config.resources['/_res/'] = path.resolve('test/_res');
+};
+----
+
+Other Karma settings (e.g. `config.browsers`, `config.reporters`) have no equivalent, remove them.
+See xref:technical-guide:user-interface/build-stack.adoc#test-configuration[Test Configuration] for the available properties and command line arguments (e.g. `--filter`, `--headless=false`, `--junitReportDir`).
+
+==== Browser
+
+The specs are executed in Chrome or another Chromium based browser (Chromium, Edge, Brave), which is started directly without a WebDriver.
+If the browser is not installed at its default location, set the environment variable `CHROME_BIN` to the browser executable, as before with Karma.
+
+==== Maven Build
+
+* The tests are executed if the module contains a `test.config.js` file (instead of `karma.conf.js`).
+* The property `master_skip_karma_test` has been renamed to `master_skip_npm_test`.
+* The JUnit report is written to `target/npm-test-reports/browser_version/test-results.xml` (instead of `target/karma-reports`).
+Update the report path in your CI configuration.
+
+==== Jasmine 7
+
+Jasmine has been updated from 4.6.1 to 7. This contains breaking changes, see the release notes of https://github.com/jasmine/jasmine/blob/main/release_notes/5.0.0.md[Jasmine 5], https://github.com/jasmine/jasmine/blob/main/release_notes/6.0.0.md[Jasmine 6.0] and https://github.com/jasmine/jasmine/blob/main/release_notes/7.0.0.md[Jasmine 7.0].
+The most relevant ones for Scout specs:
+
+* Specs and suites with the same name in the same parent suite are not allowed anymore. This also applies to top level suites of different spec files in the same module. Rename the duplicates.
+* Private APIs are not available anymore, e.g. `new jasmine.MatchersUtil()`. Use the `matchersUtil` passed to custom matchers instead.
+* Existing properties of the `jasmine` namespace can't be overwritten anymore.
+
+The library `jasmine-jquery` is not compatible with Jasmine 7 and has been replaced, see next section.
+
+[#jasmine-jquery-replaced]
+==== jasmine-jquery Replaced
+
+The unmaintained library `jasmine-jquery` is not compatible with Jasmine 6 and newer and has been removed.
+`@eclipse-scout/core/testing` now provides the replacements, which are registered automatically by `JasmineScout.runTestSuite`:
+
+* The functions `setFixtures` and `sandbox`.
+* The matchers `toHaveClass`, `toHaveAttr`, `toHaveProp`, `toHaveData`, `toHaveId`, `toHaveCss`, `toBeFocused`, `toBeVisible`, `toBeHidden`, `toBeEmpty`, `toBeChecked`, `toBeSelected`, `toBeDisabled`, `toBeInDOM`, `toExist`, `toHaveLength`, `toBeMatchedBy`, `toContainElement`, `toHaveText`, `toContainText`, `toHaveHtml`, `toContainHtml` and `toHaveValue`.
+* The equality check of jQuery objects and DOM elements in `toEqual`.
+
+Remove the dependencies `jasmine-jquery` and `@types/jasmine-jquery` from your `package.json` files.
+
+The following features of `jasmine-jquery` are not available anymore: `spyOnEvent` and the matchers `toHaveBeenTriggered`, `toHaveBeenTriggeredOn`, `toHaveBeenTriggeredOnAndWith`, `toHaveBeenPrevented`, `toHaveBeenPreventedOn`, `toHaveBeenStopped`, `toHaveBeenStoppedOn`, `toHandle` and `toHandleWith`, as well as loading fixtures from files (`loadFixtures`, `readFixtures`, `getJSONFixture`, style fixtures).
+Replace them with Jasmine spies on the event handlers or with `setFixtures`.
+
+[[eslint-10]]
+=== ESLint 10
+
+`@eclipse-scout/eslint-config` requires ESLint 10.
+
+Therefore, update `eslint` to `10.16.0` in your `package.json` files.
+
+[[typescript-7]]
+=== TypeScript 7.1
+
+Scout requires TypeScript 7.1, the new native TypeScript compiler. Therefore, update `typescript` to `7.1.1-rc` in your `package.json` files.
+
+TypeScript 6 and 7 change several defaults and deprecate some options (see https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html#breaking-changes-and-deprecations-in-typescript-60[Breaking Changes and Deprecations in TypeScript 6.0]).
+For projects extending `@eclipse-scout/tsconfig`, the following changes are relevant:
+
+* `strict` is now `true` by default.
+`@eclipse-scout/tsconfig` sets it to `false`, so the type checks stay the same.
+Projects with their own `tsconfig.json` (not extending `@eclipse-scout/tsconfig`) have to set `"strict": false` explicitly if they don't use strict mode.
+* `rootDir` now defaults to the directory containing the `tsconfig.json` instead of the common directory of all source files.
+The build of Scout sets `rootDir` itself, so don't set it in your `tsconfig.json`:
+** Library builds (`libraryConfig`) emit the declarations if `"declaration": true` is set in the `tsconfig.json` and the types are checked (see <<rspack-build>>).
+They are written relative to the module directory, i.e. to a `src/main/js` subfolder of the `outDir`, e.g. `target/dist/d.ts/src/main/js/index.d.ts` instead of `target/dist/d.ts/index.d.ts` or `target/dist/d.ts/main/js/index.d.ts`.
+Adjust the `types` entries in your `package.json` (e.g. in `publishConfig`) accordingly.
+** Application builds don't emit declarations, so `outDir`, `declaration` and `declarationMap` can be removed from the `tsconfig.json` of applications.
+* A module can no longer default export its own namespace (error TS2303 "Circular definition of import alias").
+Remove `export default self;` from your `index.ts` files.
+Keep `import * as self from './index';` if `self` is still used, e.g. for `ObjectFactory.get().registerNamespace('myNamespace', self);`.
++
+The Scout modules no longer provide a default export either.
+Replace default imports like `import scout from '@eclipse-scout/core';` with named imports (e.g. `+import {scout} from '@eclipse-scout/core';+`) or a namespace import (`import * as scoutCore from '@eclipse-scout/core';`).
++
+[source,typescript,opts=novalidate]
+----
+import {ObjectFactory} from '@eclipse-scout/core';
+import * as self from './index';
+
+export * from './MyWidget';
+
+ObjectFactory.get().registerNamespace('myNamespace', self);
+----
+
+[[rspack-build]]
+=== Rspack Instead of Webpack
+
+`@eclipse-scout/cli` builds with https://rspack.rs[Rspack] instead of webpack now.
+Rspack provides the API of webpack, so most configurations continue to work.
+The file names of the configurations (`webpack.config.js`), the commands of `scout-scripts` and the functions of `@eclipse-scout/cli/scripts/webpack-defaults` (`libraryConfig`, `addThemes`, `markExternals`, `rewriteIndexImports`, `setDoTransformerOwnModuleNamespace`) stay the same.
+
+The following dependencies have been removed from `@eclipse-scout/cli`: `webpack`, `ts-loader`, `esbuild`, `fork-ts-checker-webpack-plugin`, `fork-ts-checker-notifier-webpack-plugin`, `copy-webpack-plugin`, `css-loader`, `mini-css-extract-plugin`, `terser-webpack-plugin`, `css-minimizer-webpack-plugin` and `@cyclonedx/webpack-plugin`.
+If your configuration (e.g. `webpack.config.js`) uses webpack or one of these plugins, migrate it as follows:
+
+[cols="1,2"]
+|===
+|Before |After
+
+|`require('webpack')`
+|The `@rspack/core` used by `@eclipse-scout/cli`: `createRequire(require.resolve('@eclipse-scout/cli/package.json'))('@rspack/core')` (`createRequire` of the Node module `module`).
+A plain `require('@rspack/core')` only works if your module declares `@rspack/core` in the version of `@eclipse-scout/cli` as dependency itself.
+Webpack plugins which are not supported by Rspack have to be replaced, see the plugin compatibility list in the https://rspack.rs[Rspack documentation].
+
+|`copy-webpack-plugin`
+|`CopyRspackPlugin` of `@rspack/core`. It accepts the same patterns.
+
+|`mini-css-extract-plugin` and `css-loader`
+|Remove them from your rules and plugins.
+Rspack processes CSS natively, so a rule only needs the preprocessor loader and `type: 'css'`.
+The file name is configured by `output.cssFilename`, the options of `css-loader` are available under `module.parser.css`.
+
+|`terser-webpack-plugin` and `css-minimizer-webpack-plugin`
+|`SwcJsMinimizerRspackPlugin` and `LightningCssMinimizerRspackPlugin` of `@rspack/core`.
+
+|`ts-loader` (`args.tsOptions`)
+|TypeScript is transpiled by `builtin:swc-loader`, file by file.
+Therefore, `@eclipse-scout/tsconfig` enables `isolatedModules`, so the type check reports code which cannot be transpiled file by file.
+E.g. re-exported types require `export type` (error TS1205): replace `+export {MyModel} from './MyModel';+` with `+export type {MyModel} from './MyModel';+`.
+Otherwise, the build fails with an `ESModulesLinkingError` (export not found).
+Pass additional options of swc using the new argument `args.swcOptions`.
+`args.tsOptions` only supports `configFile` (the `tsconfig.json` used for the type check), other options are ignored.
+
+|`fork-ts-checker-webpack-plugin` (`args.forkTypeCheckOptions`)
+|The types are checked by the TypeScript compiler (`tsc`), see below. `args.forkTypeCheckOptions` has been removed and is ignored.
+Settings like `typescript.memoryLimit` are obsolete because the native compiler does not run in Node.js.
+
+|`WatchIgnorePlugin`
+|`watchOptions.ignored`
+
+|`findTsLoaderOptions` and `KeepNonceVariablePlugin` of `@eclipse-scout/cli`
+|Removed. Use `findTypeScriptCheckPlugin` to access the type check.
+|===
+
+Furthermore:
+
+* The argument `typeCheck` works as before (`true`, `false`, `fork`, `auto`).
+The types are now checked by running `tsc` for the `tsconfig.json` of the module, i.e. for all its files including the specs.
+Type errors in files which were not part of the bundle may therefore be reported for the first time.
+Library builds emit the declarations of their main sources only. The specs get no declarations.
+With `auto`, the types are no longer checked in additional runs (`--run` other than `default`) and in test runs without watch mode, as the default build checks all files of the module.
+If several runs including `default` are built at once (e.g. `--run default testing`), an explicit `typeCheck` only applies to the `default` run.
+Modules without a `tsconfig.json` are checked using a generated `target/tsconfig.type-check.json` based on `@eclipse-scout/tsconfig`.
+* The nonce for dynamically loaded scripts is set using `import.meta.rspackNonce` instead of `+__webpack_nonce__+`.
+Library builds keep `import.meta.rspackNonce`, so it is set on the runtime of the application.
+If you set the nonce yourself, use `import.meta.rspackNonce = nonce;` as well.
+* `--clean` keeps the declaration files (`*.d.ts`) in the output folder.
+* The build plugins of `@eclipse-scout/cli` moved to `scripts/build`.
+`AfterEmitWebpackPlugin` has been replaced by `FileListPlugin`, which creates the file list (without options), and `post-build.js` has been removed.
+Adjust the `require` statements if your configuration uses one of these files.
+* The argument `resDirArray` no longer defaults to `['res']`: no folders are copied if it is not set.
+If your module has a `res` folder, set `args.resDirArray = ['res'];` in its `webpack.config.js`.
+A listed folder which does not exist fails the build.
+* The CycloneDX SBOM is created by `CycloneDxRspackPlugin` of `@eclipse-scout/cli` instead of `CycloneDxWebpackPlugin` of `@cyclonedx/webpack-plugin`.
+It creates `bom.json` only (no `bom.xml`, no `.well-known/sbom`) and supports the options `specVersion`, `outputLocation`, `rootComponentType` and `externalDependencies` only.
+The SBOM is always reproducible (no serial number and timestamp) and contains the license files as evidence.
+If your configuration accesses or replaces the plugin, adjust it accordingly.
+The arguments `cyclonedxSkip` and `cyclonedxVersion` stay the same.
+* The SBOM is written to `target/cyclonedx/bom.json` of the module instead of `cyclonedx/bom.json` of the output folder (e.g. `target/dist/prod`).
+It is therefore no longer part of the npm package and the file list.
+If a process (e.g. a CI job uploading the SBOM) reads it from the old location, adjust the path.
+* Library builds (`libraryConfig`) now create an SBOM too (`rootComponentType: 'library'`), containing the installed packages of the externals and their runtime dependencies.
+Use `--cyclonedxSkip true` to disable it.
+* Only the default run creates the SBOM. Additional runs (`--run` other than `default`, e.g. `global` or `testing`) no longer overwrite it.
+* `Less` deprecation warnings are no longer suppressed.
+Fix the reported code, e.g. call mixins with parentheses (`.my-mixin();` instead of `.my-mixin;`) and use `+@{variable}+` interpolation in at-rules (`+@keyframes @{name}+`).
+* Less math uses the default mode `parens-division` instead of the deprecated mode `always`: divisions are only calculated inside parentheses.
+Wrap divisions in parentheses, e.g. `(@a / 2)` instead of `@a / 2`.
+Parentheses of function calls do not count, so use `ceil((@a / 2))` instead of `ceil(@a / 2)`.
+Otherwise, the division is written to the CSS as it is, or the build fails with "Operation on an invalid type".
+
+[[standard-decorators]]
+== Standard Decorators (Scout JS)
+
+Scout uses the standard ECMAScript decorators (version 2023-11, including decorator metadata) instead of the experimental legacy TypeScript decorators:
+
+* `@eclipse-scout/tsconfig` no longer enables `experimentalDecorators` and adds `esnext.decorators` to the `lib`.
+Remove `experimentalDecorators` and `emitDecoratorMetadata` from your own `tsconfig.json` files.
+* The decorators of Scout store their values in the metadata of the class (`Symbol.metadata`).
+`reflect-metadata` is no longer a dependency of `@eclipse-scout/core`.
+If your code uses `Reflect.metadata`, `Reflect.defineMetadata` or `Reflect.getMetadata`, migrate it to decorator metadata (`context.metadata`, see below) or add `reflect-metadata` as dependency to your module.
+* Migrate your own decorators to the signature of the standard decorators: they receive the decorated value and a context object instead of the target, the property key and the descriptor.
++
+[source,typescript,opts=novalidate]
+----
+// before
+export function myHint(hint: string) {
+  return (target: Constructor) => {
+    Reflect.defineMetadata('my.hint', hint, target);
+  };
+}
+const hint = Reflect.getMetadata('my.hint', MyClass);
+
+// after
+export function myHint(hint: string) {
+  return (value: Constructor, context: ClassDecoratorContext) => {
+    context.metadata['my.hint'] = hint;
+  };
+}
+const hint = MyClass[Symbol.metadata]?.['my.hint'];
+----
+* The arguments of a decorator are evaluated before the decorated class is initialized.
+Therefore, they cannot refer to the decorated class itself (error TS2449 "Class used before its declaration").
+Replace such references with a constant or use a string literal:
++
+[source,typescript,opts=novalidate]
+----
+// before
+@typeName(MyDo.TYPE_NAME)
+export class MyDo extends BaseDoEntity {
+  static TYPE_NAME = 'myApp.My';
+}
+
+// after
+const MY_TYPE_NAME = 'myApp.My';
+
+@typeName(MY_TYPE_NAME)
+export class MyDo extends BaseDoEntity {
+  static TYPE_NAME = MY_TYPE_NAME;
+}
+----
+
+[[jquery-4]]
+== jQuery 4
+
+Scout JS now uses jQuery 4.1.0.
+Update `jquery` to `4.1.0` and `@types/jquery` to `4.0.1` in your `package.json` files.
+
+jQuery 4 contains breaking changes, see the https://jquery.com/upgrade-guide/4.0/[jQuery Core 4.0 Upgrade Guide].
+The changes most likely to affect project code:
+
+* Removed APIs: `$.isArray`, `$.isFunction`, `$.isNumeric`, `$.isWindow`, `$.type`, `$.trim`, `$.parseJSON`, `$.now`, `$.nodeName`, `$.camelCase`, `$.cssNumber`, `$.cssProps`, `$.unique` and `$.fx.interval`.
+Use the native equivalents (e.g. `Array.isArray`, `typeof value === 'function'`, `String.prototype.trim`, `JSON.parse`, `Date.now`) or `objects.isFunction`, `objects.isArray` etc.
+* `push`, `sort` and `splice` have been removed from jQuery objects. Use `[].push.call($elems, elem)`, `$elems.add(elem)` or collect the elements in an array first (e.g. `$($elems.toArray().sort(compareFn))`).
+The `JQuery` interface of Scout no longer extends `Array`, so the TypeScript compiler reports calls of array methods on jQuery objects.
+* `$.expr[':']` and `$.expr.filters` are deprecated. Use `$.expr.pseudos`.
+* `.css()` only appends `px` to unitless numbers for a few properties (e.g. `width`, `height`, `top`, `left`, `margin`, `padding`). Specify the unit explicitly for all other properties, e.g. `$elem.css('font-size', size + 'px')`.
+* `.attr(name, false)` removes the attribute for all non-ARIA attributes. Pass the string `'false'` to set the value to `false` (e.g. `spellcheck`, `draggable`, `contenteditable`).
+* `.outerWidth(true)` and `.outerHeight(true)` include negative margins.
+* The focus events are fired in the order defined by the W3C specification: `blur`, `focusout`, `focus`, `focusin`.
+* `.css('opacity')` returns an empty string for detached elements.
+* `toggleClass(boolean)` has been removed.
+
+The https://github.com/jquery/jquery-migrate[jQuery Migrate 4.x] plugin logs most of these usages to the console and can help to find them.
+
+[[jquery-naming]]
+=== Renamed Properties Holding jQuery Objects
+
+Properties holding a jQuery object now consistently start with `$`:
+
+* `FatalMessageOptions.entryPoint` has been renamed to `$entryPoint`.
+* `BrowserField._externalWindowTextField` and `BrowserField._externalWindowButton` have been renamed to `_$externalWindowTextField` and `_$externalWindowButton`.
+
+Adjust your code if you pass these options or access these properties in a subclass.
 
 == jquery-scout: oneAnimationEnd Changed
 

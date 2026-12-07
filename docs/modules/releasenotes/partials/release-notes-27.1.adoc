@@ -59,7 +59,7 @@ Paths can be excluded from Anti-CSRF validation by providing an implementation o
 
 Implementations of `IAntiCsrfFilterExclusion` are now managed as application-scoped singletons and reused across requests.
 
-== Support for placeholders
+== Support for Placeholders
 
 Form fields can now be configured with placeholder text.
 If supported by the field type, the configured text is displayed when the field is empty.
@@ -80,7 +80,7 @@ The build-time detection of the attribute data types of data objects now resolve
 * Utility types `Partial`, `Required`, `Readonly` and `NonNullable`
 * Parenthesized types
 
-Furthermore, the value of the `@typeName` decorator can now refer to a class constant, e.g. `@typeName(MyDo.TYPE_NAME)`.
+Furthermore, the value of the `@typeName` decorator can now refer to imported constants and to properties of constant objects, e.g. `@typeName(TYPE_NAMES.MY_DO)`.
 
 === Empty @typeName No Longer Required
 
@@ -140,6 +140,7 @@ The new `AbstractLookupRestrictionDo` allows to create typed lookup restrictions
 
 === Further Improvements
 
+* `@typeName` no longer creates a subclass of the data object class: the class keeps its identity, and the type name is stored as metadata of the class.
 * The `_typeVersion` attribute is retained by default when deserializing, so a data object can be sent back to the Java backend unchanged.
 * `BaseDoEntity.equals` ignores `_typeVersion` if only present in one of the objects and treats `undefined` properties like missing properties.
 * The new deserializer option `deserializeBaseDoEntity` controls whether attributes which are already data objects are deep copied (default) or shared.
@@ -195,5 +196,125 @@ To show a custom message instead of the default one, call `ErrorHandler.consume(
 ** `Widget.throwAbortIfDestroyed()` throws an `AbortError` if the widget is destroyed or being destroyed.
 Use it in asynchronous code to stop a promise chain before accessing a widget that has been destroyed in the meantime, e.g. when a form is closed while a request is running.
 
-
 For details, see xref:technical-guide:user-interface/error-handling.adoc[Error Handling].
+
+== JavaScript Build Stack Changes
+
+The JavaScript build toolchain has been modernized. The build now requires Node.js 26 and pnpm 12, it uses Rspack instead of webpack, as well as TypeScript 7.1 and standard ECMAScript decorators.
+It also targets ES2023, so the minimum browser versions are raised accordingly.
+The front-end dependencies are upgraded to jQuery 4 and ESLint 10.
+Karma is replaced by jasmine-browser-runner with Jasmine 7 and test:ci can now run the specs in several Chrome instances in parallel.
+The release tooling generates pnpm overrides in a new format, which it migrates automatically.
+See the next sections and the xref:migration:migration-guide.adoc#build-stack[migration guide] for more details.
+
+[[node-26]]
+=== Node.js 26 and pnpm 12
+
+The build of Scout JS now requires Node.js 26.14.0 and pnpm 12.25.1 or newer.
+To upgrade your application, see the xref:migration:migration-guide.adoc#build-requirements[Migration Guide].
+
+[[eslint-10]]
+=== ESLint 10
+
+Scout now uses ESLint 10 to analyze JavaScript and TypeScript code.
+The shareable config `@eclipse-scout/eslint-config` has been updated accordingly.
+To upgrade your application, see the xref:migration:migration-guide.adoc#eslint-10[Migration Guide].
+
+[[typescript-7]]
+=== TypeScript 7.1
+
+Scout now uses TypeScript 7.1, the new native TypeScript compiler. It checks the types considerably faster than the old TypeScript 5.
+To upgrade your application, see the xref:migration:migration-guide.adoc#typescript-7[Migration Guide].
+
+[[ecmascript-2023]]
+=== ECMAScript 2023
+
+The full ECMAScript 2023 feature set can now be used, e.g. `Array.prototype.findLast()`, `toSorted()`, `toReversed()`, `toSpliced()` and `with()`.
+The `lib` of `@eclipse-scout/tsconfig` has been raised from `ES2022` to `ES2023`.
+
+The minimum supported browser versions have been raised accordingly:
+
+* Mozilla Firefox >= 146
+* Chromium (like Google Chrome, Microsoft Edge, Brave or Opera) >= 110
+* Apple Safari >= 16.4 (iOS >= 16.4)
+
+As all supported browsers natively support ES2023, Babel has been removed from the build:
+
+* TypeScript code is transpiled by swc for the supported browsers, which run ES2023 natively. Accordingly, the `target` of `@eclipse-scout/tsconfig` has been changed from `ESNext` to `ES2023`.
+* JavaScript files are no longer transpiled so developers still using JavaScript are encouraged to switch to TypeScript now. Otherwise, they have to ensure browser compatibility themselves.
+Build configurations which reference `babel-loader` (e.g. to adjust its rules) need to be adjusted.
+
+For details, see xref:technical-guide:user-interface/browser-support.adoc[Browser Support].
+
+[[rspack-build]]
+=== Rspack Build
+
+The build of `@eclipse-scout/cli` now uses https://rspack.rs[Rspack] 2.3, a bundler written in Rust providing the API of webpack:
+
+* TypeScript is transpiled by the built-in swc loader of Rspack.
+The types are checked by the TypeScript compiler in parallel to the bundling.
+It also emits the declarations of libraries if the types are checked (not by default in production builds), except in watch mode.
+* CSS: The CSS compiled by `less-loader` is processed and extracted by Rspack itself (native CSS).
+`css-loader` and `mini-css-extract-plugin` are no longer used.
+* Static resources are copied by `CopyRspackPlugin`, JavaScript and CSS are minified by swc and Lightning CSS.
+* The attribute data types of data objects are collected by a loader based on the new API of TypeScript 7.
+* The CycloneDX SBOM of production builds is created by the new `CycloneDxRspackPlugin` of `@eclipse-scout/cli`.
+It is written to `target/cyclonedx/bom.json` of the module, outside the output folder, so it is no longer part of the npm package.
+Libraries now get an SBOM as well: it contains the packages of their externals and their runtime dependencies.
+For details, see xref:technical-guide:user-interface/build-stack.adoc#sbom[Software Bill of Materials (SBOM)].
+
+Furthermore, `fork-ts-checker-notifier-webpack-plugin` has been removed, so no desktop notification is shown anymore if the type check fails in watch mode.
+The errors are still printed to the console.
+
+To migrate custom build configurations, see the xref:migration:migration-guide.adoc#rspack-build[Migration Guide].
+
+[[scout-overrides]]
+=== Improved Scout Overrides in pnpm-workspace.yaml
+
+The overrides pinning the transitive dependencies, which are generated by the `install` command of `@eclipse-scout/releng`, have been improved:
+
+* The overrides are written directly into the `overrides` of the `pnpm-workspace.yaml`, between two marker comments.
+Overrides outside the markers (e.g. written manually or by `pnpm audit --fix`) are kept.
+* Peer dependencies get overrides with parent only, which prevents unmet peer dependencies.
+
+Existing `pnpm-workspace.yaml` files are migrated automatically by the next local `install` (update mode `required` or `all`).
+For details, see the xref:migration:migration-guide.adoc#scout-overrides[Migration Guide].
+
+[[jasmine-browser-runner]]
+=== jasmine-browser-runner Replaces Karma
+
+Karma has reached its end of life and has been replaced by https://github.com/jasmine/jasmine-browser-runner[jasmine-browser-runner].
+The specs are executed in Chrome or another Chromium based browser, which is started directly without a WebDriver.
+At the same time, Jasmine has been updated to version 7.
+The commands `test-server:start`, `test-server:stop` and `test:ci` of `@eclipse-scout/cli` stay the same.
+
+The unmaintained library `jasmine-jquery`, which is not compatible with Jasmine 7, has been removed.
+`@eclipse-scout/core/testing` now provides replacements for its fixtures (`setFixtures`, `sandbox`) and its matchers (e.g. `toHaveClass`, `toBeVisible` or `toHaveText`).
+
+For details, see xref:technical-guide:user-interface/build-stack.adoc#test-configuration[Test Configuration].
+To migrate your specs and test configurations, see the xref:migration:migration-guide.adoc#karma-replaced[Migration Guide].
+
+=== Parallel Unit Tests
+
+`test:ci` of `@eclipse-scout/cli` now runs the specs in several Chrome instances in parallel, each running a part of the top-level suites.
+By default, it uses one instance per two CPUs, limited by the free memory and to at most 4.
+
+For details, see xref:technical-guide:user-interface/build-stack.adoc#parallel-tests[Parallel Execution].
+
+[[jquery-4]]
+== jQuery 4
+
+Scout JS now uses jQuery 4.1.0.
+jQuery 4 drops support for old browsers, removes deprecated APIs (e.g. `$.isArray`, `$.trim` or `$.parseJSON`) and is smaller and faster.
+Furthermore, properties holding a jQuery object now consistently start with `$`.
+
+To upgrade your application, see the xref:migration:migration-guide.adoc#jquery-4[Migration Guide].
+
+[[standard-decorators]]
+== Standard Decorators (Scout JS)
+
+Scout now uses the standard ECMAScript decorators including decorator metadata instead of the experimental legacy TypeScript decorators.
+The decorators of Scout (e.g. `@typeName` and `@objectFactoryHints`) store their values in the metadata of the class (`Symbol.metadata`).
+`reflect-metadata` is no longer a dependency of `@eclipse-scout/core`.
+
+To upgrade your application, see the xref:migration:migration-guide.adoc#standard-decorators[Migration Guide].

@@ -3,13 +3,12 @@ include::common:partial$_header.adoc[]
 
 == Introduction
 
-A typical approach to work with Scout JS is to use a package manager (e.g. pnpm) to download the modules and a bundler (e.g. webpack) to build them.
+A typical approach to work with Scout JS is to use a package manager (e.g. pnpm) to download the modules and a bundler (e.g. Rspack) to build them.
 Thanks to the xref:technical-guide:user-interface/build-stack.adoc#command-line-interface-cli[Scout CLI] this task is straightforward.
 
 The main advantage is the simplified development process.
-You can use Less variables from Scout (e.g. the color palette).
+You can use `Less` variables from Scout (e.g. the color palette).
 Individual source files can be imported directly which facilitates code completion.
-It also enables you to use modern code but still target older browsers by the usage of Babel.
 
 If you don't need all that and just want to include Scout as a script in your html page (as in the early days), you can do so, too!
 This article shows how to achieve this.
@@ -44,7 +43,7 @@ Now let's create a new html file called `index.html` and paste the following con
 </head>
 <body>
   <div class="scout"></div>// <3>
-  <script src="https://code.jquery.com/jquery-3.7.1.js"></script>// <2>
+  <script src="https://code.jquery.com/jquery-4.1.0.js"></script>// <2>
   <script src="https://cdn.jsdelivr.net/npm/sourcemapped-stacktrace@1.1.11/dist/sourcemapped-stacktrace.js"></script>// <2>
   <script src="https://cdn.jsdelivr.net/npm/@eclipse-scout/core@{node-version}/dist/eclipse-scout-core.js"></script>// <1>
   <script src="hello.js"></script>// <4>

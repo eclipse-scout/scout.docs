@@ -6,23 +6,31 @@ UI Callbacks can be used to invoke TypeScript code running in the browser from J
 It consists of two main parts:
 
 . A TypeScript handler that contains the code to be called from the client. It implements the interface `UiCallbackHandler`.
-It receives the id of the current callback, the widget the callback belongs to (owner) and an optional DataObject as arguments.
+It receives a `UiCallbackParam` containing the id of the current callback, the widget the callback belongs to (owner) and an optional DataObject.
 . An optional Java handler to process the response from the TypeScript handler.
 
 The following code illustrates a simple example for a `UiCallbackHandler` on browser side:
 
-[source,typescript]
+[source,typescript,opts=novalidate]
 .The TypeScript handler with the browser side logic.
 ----
-import {Desktop, UiCallbackHandler} from '@eclipse-scout/core';
+import {BaseDoEntity, scout, typeName, UiCallbackHandler, UiCallbackParam} from '@eclipse-scout/core';
+
 export class SampleUiCallbackHandler implements UiCallbackHandler {
-  handle(callbackId: string, owner: Desktop, request: CallbackInputDo): JQuery.Promise<CallbackResultDo> {
-    const result: CallbackResultDo = {
-      _type: 'scout.CallbackResult',
-      message: 'message from the browser'
-    };
-    return $.resolvedPromise(result);
+  async handle(param: UiCallbackParam): Promise<CallbackResultDo> {
+    const request = param.data as CallbackInputDo;
+    return scout.create(CallbackResultDo, {message: `Browser received: ${request.value}`});
   }
+}
+
+@typeName('myapp.CallbackInput')
+export class CallbackInputDo extends BaseDoEntity {
+  value: string;
+}
+
+@typeName('myapp.CallbackResult')
+export class CallbackResultDo extends BaseDoEntity {
+  message: string;
 }
 ----
 
