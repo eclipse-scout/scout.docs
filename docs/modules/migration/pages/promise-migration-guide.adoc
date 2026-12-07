@@ -554,7 +554,7 @@ Scout's own spec helpers now offer `sendQueuedAjaxCallsAsync(session)` for this.
 [#sec-7]
 == 7. The Other Big Class of Bug: Fire-and-Forget Promises and Unhandled Rejections
 
-Native Promises trigger a global "unhandled rejection" error when nothing ever attaches a `.catch()`/`+.then(_, onRejected)+`/`.finally()`-with-rethrow to them -- Karma/Jasmine treats this as a failing test.
+Native Promises trigger a global "unhandled rejection" error when nothing ever attaches a `.catch()`/`+.then(_, onRejected)+`/`.finally()`-with-rethrow to them -- Jasmine treats this as a failing test.
 jQuery has no such mechanism at all, so every place a Promise-returning call's result was neither returned, stored, nor awaited was *silently swallowed under jQuery* and is now a genuine, loud failure.
 This is not a new bug you're introducing -- it's a pre-existing gap the migration makes visible.
 Concrete places this shows up:
@@ -587,7 +587,7 @@ With the clock gone, that work now runs for real, possibly after the rows/widget
 If the same can happen in production (rows replaced before the batch fires), make the callback tolerate it (e.g. `+cellByValue.get(value)?.config+`); otherwise destroy/cancel the owner in the spec's cleanup.
 * *For genuinely expected rejections, write `expectAsync(promise).toBeRejected()`* rather than letting the rejection go unhandled or wrapping it in a try/catch that swallows the assertion value.
 But note the timing trap: *the call itself is what attaches the handler*; the `await` of its result can happen later.
-If you call `+expectAsync(...)+` only at the end of a test, after the promise already rejected earlier in the test body, Karma has already flagged it as unhandled by the time you get there:
+If you call `+expectAsync(...)+` only at the end of a test, after the promise already rejected earlier in the test body, Jasmine has already flagged it as unhandled by the time you get there:
 +
 [source,ts]
 ----
@@ -655,16 +655,14 @@ In a `.catch()` in the middle of a chain, use `ErrorHandler.handleOrAbort(error)
 * `ErrorHandler.isIgnorableRejection(reason)` additionally returns `true` for a missing reason (`undefined`/`null`, used for control flow, e.g. the user clicked "No").
 * `+App._installErrorHandler()+` registers `errorHandler.unhandledRejectionHandler` for `unhandledrejection`.
 It calls `preventDefault()`, ignores ignorable rejections and passes all others to `ErrorHandler.handle()` (log and message box, consumed errors are skipped).
-* In Karma/Jasmine the app's handlers are not installed (`TestingApp` overrides `+_installErrorHandler()+`), and Jasmine fails the spec on any unhandled rejection.
+* In Jasmine specs the app's handlers are not installed (`TestingApp` overrides `+_installErrorHandler()+`), and Jasmine fails the spec on any unhandled rejection.
 Jasmine's own listener is registered when its env boots, before any spec or app code runs.
 So a listener added later can't stop it, not even with `stopImmediatePropagation()`, and in the reference migration a capture-phase listener didn't work either.
 The solution:
-** `karma-jasmine-scout` provides the framework `jasmine-scout-preload`.
-It loads `unhandledRejectionFilter.js` _before_ `jasmine.js`, so its listener is registered first.
+** The test runner of `@eclipse-scout/cli` loads `unhandledRejectionFilter.js` _before_ the scripts of `jasmine-core`, so its listener is registered first.
+This is done for all modules using `test.config.js` with the defaults of `@eclipse-scout/cli/scripts/test-defaults`, no configuration is required.
 ** That listener calls `window.jasmineScoutUnhandledRejectionFilter(event)`, which `TestingApp` sets (delegating to `errorHandler.isIgnorableRejection()`).
 If the filter returns `true`, it calls `preventDefault()` + `stopImmediatePropagation()`, so Jasmine never sees the rejection.
-** `jasmine-scout-preload` must be listed *after* `jasmine` in the Karma `frameworks` (Karma initializes frameworks in order and `jasmine` prepends its files).
-`karma-defaults.js` does this; a module that sets its own `frameworks` must add it too.
 
 Real errors are unaffected and still fail the spec.
 
@@ -804,8 +802,9 @@ Set the form's data instead and let the lifecycle import it.
 * *Mock every request of an import.*
 Specs that open a form or call `importData()` directly must answer every request the import sends.
 An unanswered request makes the spec hang, or it is sent after `jasmine.Ajax.uninstall()` and fails as an unhandled rejection.
-A `404` logged by Karma's `[web-server]` is such a request that leaked out of its spec.
-* *A module runs `TOTAL: 0 SUCCESS` without any error.*
+A request that leaked out of its spec is sent to the test server, which answers it with `404`.
+To find it, run the specs in a visible browser (`testserver:start` or `test:ci --headless=false`) and check the network tab of the developer tools.
+* *A module runs no spec at all* (`test:ci` fails with an error instead of test failures).
 `+JasmineScout.runTestSuite()+` starts the app before it registers the specs.
 If the app start hangs on an unmocked bootstrap request, no spec runs at all.
 Mock the bootstrap requests in the module's test index.
@@ -818,10 +817,10 @@ Give the animation a real short duration in the spec (`+$('<style>.my-widget.ani
 Don't use `jasmine.clock()` for this, it doesn't advance CSS animations.
 * For "nothing happens" assertions (e.g. `expect(findMessageBoxes().size).toBe(0)` right after triggering an asynchronous handler), first give the handler a chance to run (`await sleep(50)`).
 Otherwise, the assertion is trivially true.
-* *Karma "Disconnected, because no message in 30000 ms"* means no spec finished for 30s.
+* *The test run stalls*, i.e. no spec finishes anymore.
 A spec that merely waits on a promise that never resolves fails after the Jasmine timeout (default 5s) instead, unless it has a long custom timeout (`+it(..., 100_000)+`).
-In the reference migration the disconnect disappeared once the unhandled rejections (<<sec-7a,§7a>>) and the unreturned/overtaking chains (<<sec-6,§6>>, <<sec-7,§7>>) were fixed, without a dedicated fix.
-If it persists, narrow it down: put `fdescribe` on groups of spec files, or pause the debugger in the Karma debug tab when the log stalls.
+In the reference migration the stall disappeared once the unhandled rejections (<<sec-7a,§7a>>) and the unreturned/overtaking chains (<<sec-6,§6>>, <<sec-7,§7>>) were fixed, without a dedicated fix.
+If it persists, narrow it down: put `fdescribe` on groups of spec files, or run the specs in a visible browser (`testserver:start` or `test:ci --headless=false`) and pause the debugger when the log stalls.
 * *Work through failures in rounds, noisiest first.*
 Fix the global abort handling (<<sec-7a,§7a>>) before anything else, because hundreds of abort rejections bury the real failures.
 Then re-run and fix the now-visible failures by root cause, one group at a time (lagging values, missing lookup texts, unreturned chains, ...).

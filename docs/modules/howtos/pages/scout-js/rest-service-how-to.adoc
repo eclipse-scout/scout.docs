@@ -78,7 +78,7 @@ The DataObjects are created in the `hellojs.data` module as they might be used i
 
 . An object holding the restrictions sent to the service. These restrictions are sent by the client and may be used to configure the result: which attributes should be returned, how many elements, which elements (attribute filter), etc.
 +
-[source,java]
+[source,java,opts=novalidate]
 .hellojs.data/src/main/java/org/eclipse/scout/apps/hellojs/data/pizza/PizzaRestrictionDo.java
 ----
 @TypeName("hellojs.PizzaRestriction")
@@ -90,7 +90,7 @@ public class PizzaRestrictionDo extends DoEntity {
 In this example, the restrictions are empty for now.
 . The business object that represent one element in the result list. Here a single Pizza.
 +
-[source,java]
+[source,java,opts=novalidate]
 .hellojs.data/src/main/java/org/eclipse/scout/apps/hellojs/data/pizza/PizzaDo.java
 ----
 @TypeName("hellojs.Pizza")
@@ -106,7 +106,7 @@ public class PizzaDo extends DoEntity {
 ----
 . The response object. It holds a list of Pizza but may also contain more information or error messages.
 +
-[source,java]
+[source,java,opts=novalidate]
 .hellojs.data/src/main/java/org/eclipse/scout/apps/hellojs/data/pizza/PizzaResponse.java
 ----
 @TypeName("hellojs.PizzaResponse")
@@ -156,7 +156,7 @@ public class PizzaResource implements IRestResource {
 
 == Create the Page with Table
 
-[source,typescript]
+[source,typescript,opts=novalidate]
 .hellojs.ui/src/main/js/pizza/PizzaTablePage.ts
 ----
 import {ajax, BaseDoEntity, NumberColumn, ObjectOrModel, PageWithTable, PageWithTableModel, systems, Table, TableRow, typeName} from '@eclipse-scout/core';
@@ -187,7 +187,7 @@ export class PizzaTablePage extends PageWithTable {
     };
   }
 
-  protected override _loadTableData(searchFilter: PizzaRestrictionDo): JQuery.Promise<PizzaResponse> {
+  protected override _loadTableData(searchFilter: PizzaRestrictionDo): Promise<PizzaResponse> {
     const resourceUrl = systems.getOrCreate().getEndpointUrl('pizza'); // <2>
     const restriction = this._withMaxRowCountContribution(searchFilter); // <3>
     return ajax.postDataObject(resourceUrl + '/list', restriction); // <4>
@@ -239,7 +239,7 @@ export class PizzaRestrictionDo extends BaseDoEntity {
 [#page-with-table-search-form]
 == Create a search form
 
-[source,typescript]
+[source,typescript,opts=novalidate]
 .hellojs.ui/src/main/js/pizza/PizzaSearchForm.ts
 ----
 import {Form, FormModel, GroupBox, NumberField, ResetMenu, scout, SearchMenu} from '@eclipse-scout/core';
@@ -297,7 +297,7 @@ export class PizzaSearchForm extends Form {
 <3> Importing the data: sets the values of the `PizzaRestrictionDo` on the fields.
 <4> Exporting the data: creates a `PizzaRestrictionDo` using the values of the fields.
 
-[source,typescript]
+[source,typescript,opts=novalidate]
 .hellojs.ui/src/main/js/pizza/PizzaTablePage.ts
 ----
 protected override _jsonModel(): PageWithTableModel {

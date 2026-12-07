@@ -48,7 +48,7 @@ export class ExampleJsPage extends PageWithTable {
     return model();
   }
 
-  protected override _loadTableData(searchFilter: any): JQuery.Promise<ExampleTableDataDo> {
+  protected override _loadTableData(searchFilter: any): Promise<ExampleTableDataDo> {
     return ajax.postDataObject('api/examples/list', this._withMaxRowCountContribution(searchFilter));
   }
 
@@ -139,11 +139,7 @@ export class ExampleJsPage extends PageWithTable {
 
   protected _jsPageHelper: JsPageHelper;
 
-  protected override _loadTableData(searchFilter: any): JQuery.Promise<ExampleTableDataDo> {
-    return $.when(this._loadTableDataAndChildPages(searchFilter));
-  }
-
-  protected async _loadTableDataAndChildPages(searchFilter: any): Promise<ExampleTableDataDo> {
+  protected override async _loadTableData(searchFilter: any): Promise<ExampleTableDataDo> {
     const tableData: ExampleTableDataDo = await ajax.postDataObject('api/examples/list', this._withMaxRowCountContribution(searchFilter));
     await this._jsPageHelper.callLoadChildPages(tableData.examples.map(example => example.id));
     return tableData;
@@ -167,12 +163,12 @@ export class ExampleJsPage extends PageWithNodes {
 
   protected _jsPageHelper: JsPageHelper;
 
-  protected override _createChildPages(): JQuery.Promise<Page[]> {
+  protected override _createChildPages(): Promise<Page[]> {
     const pageParams = [
       scout.create(FooPageParamDo, {fooId: 'foo'}),
       scout.create(BarPageParamDo, {barId: 'bar'})
     ];
-    return $.when(this._jsPageHelper.loadChildPages(pageParams));
+    return this._jsPageHelper.loadChildPages(pageParams);
   }
 }
 
