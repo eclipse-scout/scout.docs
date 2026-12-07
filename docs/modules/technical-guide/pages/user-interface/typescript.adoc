@@ -45,10 +45,11 @@ To get started with TypeScript or to learn more about it, we recommend visiting 
 
 == TypeScript Migration
 
-If you would like to migrate your existing code base to TypeScript, you can use the https://www.npmjs.com/package/@eclipse-scout/migrate[Scout Migration Tool] for an initial automatic migration.
+If you would like to migrate your existing code base to TypeScript, you can use version 26.2 of the https://www.npmjs.com/package/@eclipse-scout/migrate[Scout Migration Tool] for an initial automatic migration.
+The tool is not available for newer Scout versions anymore.
 But be aware, that the majority of the work, which is adding types, will need to be done manually.
 
 Migrating to TypeScript is not required, you can still use JavaScript or write only new code with TypeScript.
 However, if you are a library developer, we recommend migrating to TypeScript to make the usage of the library easier.
 
-Detailed instruction for the migration can be found here: https://www.npmjs.com/package/@eclipse-scout/migrate[@eclipse-scout/migrate]
+Detailed instruction for the migration can be found here: https://www.npmjs.com/package/@eclipse-scout/migrate/v/26.2.0[@eclipse-scout/migrate 26.2]
