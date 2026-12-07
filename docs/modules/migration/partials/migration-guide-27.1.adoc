@@ -448,3 +448,14 @@ However, these are actually internal methods, and it is very unlikely that your 
 
 - `Widget._destroyChildren` and `Widget._destroyChild` have been removed without replacement.
 - Widget.children is now readonly and can only be changed by the existing `Widget._addChild` and `Widget._removeChild_` methods.
+
+== Maven Master: Mockito Loaded as Java Agent for Tests
+
+Since Java 21, dynamically loading agents prints a warning (JEP 451), which Mockito does by default.
+The Maven master therefore loads Mockito as Java agent (`-javaagent`) for unit and integration tests of all modules that depend (directly or transitively) on `mockito-core`.
+
+If you have configured Mockito as Java agent yourself (e.g. in the `argLine` of the Surefire or Failsafe plugin), remove this configuration.
+
+The property `master_test_debugArgLine` is now empty by default and only set by the `debug` profile (activated with `-DdebugTests`).
+If you have overridden `master_test_debugArgLine` in your project, it is now used for every test run, even without `-DdebugTests`.
+Remove the override and use `master_test_remoteDebugPort` to change the debug port, or move the override into a profile that is activated by the `debugTests` property.
