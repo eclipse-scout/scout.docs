@@ -656,22 +656,17 @@ Specifies if the passwords specified in property `scout.auth.credentials` is pla
 +
 Data type: Boolean
 
-`scout.auth.privateKey` ::
-Specifies the Base64 encoded private key for signing requests from the UI server to the backend server. By validating the signature the server can ensure the request is trustworthy.
+`scout.auth.key` ::
+Specifies the Base64 encoded key for signing requests for server to server communication, e.g. UI server to backend server. By validating the signature the receiving server can ensure the request is trustworthy.
 +
-New public-private-key-pairs can be created by invoking the class `org.eclipse.scout.rt.platform.security.SecurityUtility` on the command line.
+The same key must be configured on the sending and the receiving server.
 +
-Data type: Base64 encoded String
-
-`scout.auth.publicKey` ::
-Specifies the Base64 encoded public key used to validate signed requests on the backend server. The public key must match the private key stored in the property `scout.auth.privateKey` on the UI server.
-+
-New public-private-key-pairs can be created by invoking the class `org.eclipse.scout.rt.platform.security.SecurityUtility` on the command line.
+A new key can be created by Base64 encoding the result of `org.eclipse.scout.rt.platform.security.SecurityUtility.createRandomBytes(keyLength)` (e.g. 32 bytes).
 +
 Data type: Base64 encoded String
 
 `scout.auth.tokenTtl` ::
-Number of milliseconds a signature on a request from the UI server to the backend server is valid (TTL for the authentication token). If a request is not received within this time, it is rejected.
+Number of milliseconds a signature on a request for server to server communication (e.g. UI server to backend server) is valid (TTL for the authentication token). If a request is not received within this time, it is rejected.
 +
 By default this property is set to 10 minutes.
 +

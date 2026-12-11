@@ -448,3 +448,44 @@ However, these are actually internal methods, and it is very unlikely that your 
 
 - `Widget._destroyChildren` and `Widget._destroyChild` have been removed without replacement.
 - Widget.children is now readonly and can only be changed by the existing `Widget._addChild` and `Widget._removeChild_` methods.
+
+== Auth Token Signing with a Shared Key
+
+The authentication token used for server to server communication (e.g. UI server to backend server) is now signed with an HMAC using a shared key instead of an EC public/private key pair.
+
+NOTE: HMAC signatures are post-quantum ready: unlike EC signatures, HMAC-SHA256 with a 256-bit key is not broken by quantum computers. See https://doi.org/10.6028/NIST.IR.8547[Transition to Post-Quantum Cryptography Standards, sec 2.1.3].
+
+=== Configuration
+
+The properties `scout.auth.privateKey` and `scout.auth.publicKey` have been removed and replaced by `scout.auth.key`.
+Configure the same new Base64 encoded key on the sending and the receiving server (e.g. UI server and backend server).
+A new key can be created by Base64 encoding the result of `org.eclipse.scout.rt.platform.security.SecurityUtility.createRandomBytes(32)` using `org.eclipse.scout.rt.platform.util.Base64Utility.encode(byte[])`.
+
+[source,properties]
+----
+# before
+scout.auth.privateKey=... # UI server
+scout.auth.publicKey=...  # backend server
+
+# after (same value on UI server and backend server)
+scout.auth.key=...
+----
+
+=== Moved Classes
+
+The following classes have been moved from the shared module to the security module (`org.eclipse.scout.rt.security`):
+
+* `org.eclipse.scout.rt.shared.authentication.DefaultAuthToken` → `org.eclipse.scout.rt.security.authentication.DefaultAuthToken`
+* `org.eclipse.scout.rt.shared.authentication.DefaultAuthTokenPrincipalProducer` → `org.eclipse.scout.rt.security.authentication.DefaultAuthTokenPrincipalProducer`
+* `org.eclipse.scout.rt.shared.authentication.DefaultAuthTokenSigner` → `org.eclipse.scout.rt.security.authentication.DefaultAuthTokenSigner`
+* `org.eclipse.scout.rt.shared.authentication.DefaultAuthTokenVerifier` → `org.eclipse.scout.rt.security.authentication.DefaultAuthTokenVerifier`
+
+=== Custom Signers and Verifiers
+
+The common logic of `DefaultAuthTokenSigner` and `DefaultAuthTokenVerifier` has been extracted to the new classes `AbstractAuthTokenSigner` and `AbstractAuthTokenVerifier`.
+Custom implementations may extend these classes and implement `isEnabled()` and `signature(DefaultAuthToken)` respectively `verifySignature(DefaultAuthToken)`.
+
+=== CancellationResourceClient
+
+`org.eclipse.scout.rt.client.rest.CancellationResourceClient` has been moved to `org.eclipse.scout.rt.rest.client.cancellation.CancellationResourceClient`.
+It is no longer bound to `ScoutBackendRestClientHelper`: the method `cancel(String requestId)` has been replaced by `cancel(IRestClientHelper helper, String requestId)` and may be used by other REST client helper implementations.
