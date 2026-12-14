@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2010, 2023 BSI Business Systems Integration AG
+ * Copyright (c) 2010, 2026 BSI Business Systems Integration AG
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -24,6 +24,7 @@ export class WorldLookupCall extends StaticLookupCall<string> {
 
   protected override _dataToLookupRow(data: any[]): LookupRow<string> {
     let lookupRow = super._dataToLookupRow(data);
+    lookupRow.active = data[3] ?? lookupRow.active;
     if (lookupRow.parentKey) {
       lookupRow.iconId = icons.WORLD;
     } else {
@@ -35,6 +36,7 @@ export class WorldLookupCall extends StaticLookupCall<string> {
   // 0: key
   // 1: text
   // 2: [parentKey]
+  // 3: [active]
   static DATA = [
     ['AF', 'Africa', null],
     ['EAF', 'Eastern Africa', 'AF'],
@@ -58,8 +60,10 @@ export class WorldLookupCall extends StaticLookupCall<string> {
     ['ER', 'Europe', null],
     ['EER', 'Eastern Europe', 'ER'],
     ['NER', 'Northern Europe', 'ER'],
+    ['ERE', 'Roman Empire', 'ER', false],
     ['SER', 'Southern Europe', 'ER'],
     ['WER', 'Western Europe', 'ER'],
-    ['OC', 'Oceania', null]
+    ['OC', 'Oceania', null],
+    ['ATL', 'Atlantis', null, false]
   ];
 }
