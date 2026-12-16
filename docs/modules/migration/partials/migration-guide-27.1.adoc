@@ -419,8 +419,8 @@ You may want to catch them, throw an `AbortError` or consume them using `ErrorHa
 ** `ErrorHandler.handle()` ignores an `AbortError` (see `ErrorHandler.isIgnorableError()`), also for errors thrown in synchronous code.
 Abort filters in front of `handle()` can be removed.
 To skip the following `.then()` steps of an aborted chain, use `ErrorHandler.handleOrAbort()` instead: it rejects with an `AbortError`.
-** An aborted `Call` (e.g. `AjaxCall`) now always rejects with an `AbortError`, also if the abort happens while a retry is scheduled or after the response has arrived.
-Before, it rejected with an `AjaxError` with `+textStatus === 'abort'+` (or with the error of the last try) and resolved if the response arrived before the abort.
+** An aborted `Call` (e.g. `AjaxCall`) now always rejects with an `AbortError`, also if the abort happens while a retry is scheduled.
+Before, it rejected with an `AjaxError` with `+textStatus === 'abort'+` (or with the error of the last try).
 Replace checks for `+error.textStatus === 'abort'+` with `error instanceof AbortError`.
 ** Don't type the parameter of a `.catch()` handler as `AjaxError`: it receives every error of the chain (e.g. a `TypeError` thrown by a `.then()` step) and an `AbortError` if the call was aborted.
 Check the type with `instanceof` instead.
