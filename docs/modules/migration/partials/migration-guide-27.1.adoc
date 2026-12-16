@@ -92,9 +92,9 @@ Scout 27.1 requires at least the following:
 ** Pnpm: >= 12.25.1
 
 [[browser-support]]
-=== New Minimum Browser Versions (Scout JS)
+=== New Minimum Browser Versions
 
-Scout JS now uses the full ECMAScript 2023 feature set (see xref:releasenotes:release-notes.adoc#ecmascript-2023[release notes]).
+Scout now uses the full ECMAScript 2023 feature set (see xref:releasenotes:release-notes.adoc#ecmascript-2023[release notes]).
 Therefore, the minimum supported browser versions have been raised:
 
 [cols="1,1,1"]
@@ -448,7 +448,7 @@ The commands `test-server:start`, `test-server:stop` and `test:ci` of `scout-scr
 ==== Dependencies
 
 * Remove the dependencies `karma`, `karma-*`, `@metahub/karma-jasmine-jquery` and `@eclipse-scout/karma-jasmine-scout` from your `package.json` files.
-* Update `jasmine-core` to `7.0.2`, `@types/jasmine` to `7.0.0` and `jasmine-ajax` to `5.0.0`.
+* Update `jasmine-core` to `7.1.0`, `@types/jasmine` to `7.0.0` and `jasmine-ajax` to `5.0.0`.
 
 ==== Test Configuration
 
@@ -532,12 +532,12 @@ Replace them with Jasmine spies on the event handlers or with `setFixtures`.
 
 `@eclipse-scout/eslint-config` requires ESLint 10.
 
-Therefore, update `eslint` to `10.16.0` in your `package.json` files.
+Therefore, update `eslint` to `10.17.0` in your `package.json` files.
 
 [[typescript-7]]
 === TypeScript 7.1
 
-Scout requires TypeScript 7.1, the new native TypeScript compiler. Therefore, update `typescript` to `7.1.1-rc` in your `package.json` files.
+Scout requires TypeScript 7.1, the new native TypeScript compiler. Therefore, update `typescript` to `7.1.2` in your `package.json` files.
 
 TypeScript 6 and 7 change several defaults and deprecate some options (see https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html#breaking-changes-and-deprecations-in-typescript-60[Breaking Changes and Deprecations in TypeScript 6.0]).
 For projects extending `@eclipse-scout/tsconfig`, the following changes are relevant:
