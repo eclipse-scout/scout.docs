@@ -13,7 +13,7 @@ Make sure the Node.js installation is on the PATH. You can verify it by using yo
 
 ----
 c:\> node -v
-v26.14.0
+v26.15.1
 ----
 
 ==== Add pnpm
