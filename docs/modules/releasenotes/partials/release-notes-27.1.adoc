@@ -212,7 +212,7 @@ See the next sections and the xref:migration:migration-guide.adoc#build-stack[mi
 [[node-26]]
 === Node.js 26 and pnpm 12
 
-The build of Scout JS now requires Node.js 26.14.0 and pnpm 12.25.1 or newer.
+The build of Scout JS now requires Node.js 26.15.1 and pnpm 12.25.1 or newer.
 To upgrade your application, see the xref:migration:migration-guide.adoc#build-requirements[Migration Guide].
 
 [[eslint-10]]

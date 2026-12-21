@@ -88,7 +88,7 @@ Scout 27.1 requires at least the following:
 
 * Build and runtime of Scout 27.1 require Java 25. The compiler target level is set to Java 25.
 * Furthermore, the build requires
-** Node: >= 26.14.0
+** Node: >= 26.15.1
 ** Pnpm: >= 12.25.1
 
 [[browser-support]]
